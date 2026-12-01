@@ -3,20 +3,20 @@
   'use strict';
   const ns='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
   const el=(name,attr={},str)=>{const a=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attr))a.setAttribute(k,v);if(str!=null)a.textContent=str;return a;};
-  const {configs,solve,isR}=window.Kretsmodell;
-  const svg=$('circuit'),stage=$('stage'),panel=$('projectPanel'),menu=$('projectMenu'), s={view:'series',on:true,bypass:false,amps:false,volts:false,flow:false,warm:false,adjustable:16,open:{}};
-  const fmt=(n,unit)=>n==null?'—':new Intl.NumberFormat('sv-SE',{maximumFractionDigits:unit==='A'?3:2,minimumFractionDigits:0}).format(Math.abs(n))+' '+unit;
+  const {configs,simple,solve,isR,lampGlow}=window.Kretsmodell;
+  const svg=$('circuit'),stage=$('stage'),panel=$('projectPanel'),menu=$('projectMenu'), s={view:'series',level:'large',watts:false,on:true,bypass:false,amps:false,volts:false,flow:false,warm:false,adjustable:16,open:{}};
+  const fmt=(n,unit)=>n==null?'—':new Intl.NumberFormat('sv-SE',{maximumFractionDigits:unit==='A'||unit==='W'?3:2,minimumFractionDigits:0}).format(Math.abs(n))+' '+unit;
   const line=(x1,y1,x2,y2,cls='sym')=>el('line',{x1,y1,x2,y2,class:cls});
   const rect=(x,y,w,h,rx,cls)=>el('rect',{x,y,width:w,height:h,rx,class:cls});
   const circ=(cx,cy,r,cls,fill)=>{const a=el('circle',{cx,cy,r,class:cls});if(fill)a.style.fill=fill;return a;};
   const txt=(x,y,text,cls='caption')=>el('text',{x,y,class:cls},text);
   function badge(x,y,label,type){
     const g=el('g',{'pointer-events':'none'}),w=Math.max(69,label.length*9+16);
-    g.append(rect(x-w/2,y-14,w,28,5,type==='A'?'amps-tag':'volt-tag'),txt(x,y+1,label,'meter-text'));
+    g.append(rect(x-w/2,y-14,w,28,5,type==='A'?'amps-tag':type==='W'?'watt-tag':'volt-tag'),txt(x,y+1,label,'meter-text'));
     return g;
   }
   function diagram(){
-    const config=configs[s.view],r=solve(config,s),active=document.activeElement?.dataset?.action;
+    const config=(s.level==='simple'?simple:configs)[s.view],r=solve(config,s),active=document.activeElement?.dataset?.action;
     const wires=el('g'),components=el('g'),arrows=el('g'),meters=el('g'),annotations=el('g');
     function metersAcross(e,m,x,y,h){
       const size=35;let p1,p2,cap;
@@ -47,10 +47,17 @@
         g.classList.add('interact');g.dataset.action=e.id;g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('aria-label',name);g.setAttribute('aria-pressed',String(e.kind==='source'?s.on:!s.open[e.id]));g.append(rect(-d,-33,len,66,8,'hit'),el('title',{},name));
       }
       if(e.kind==='lamp'){
-        const opacity=m.P<1e-9?0:Math.min(.92,.24+.26*Math.log1p(m.P));
-        const glow=opacity?'rgba(255,195,32,'+opacity+')':'#fff';
+        const strength=lampGlow(m.P),lit=strength>0;
+        if(lit){
+          g.append(circ(0,0,25+17*strength,'lamp-halo','rgba(255,163,16,'+(.12+.43*strength)+')'));
+          g.append(circ(0,0,24+10*strength,'lamp-halo','rgba(255,178,16,'+(.18+.5*strength)+')'));
+        }
+        const glow=lit?'hsl(40 100% '+(88-32*strength)+'%)':'#fff';
         g.append(line(-d,0,-23,0),line(23,0,d,0),circ(0,0,23,'sym',glow),line(-11,-11,11,11),line(-11,11,11,-11));
-        g.dataset.lit=String(opacity>0);g.append(el('title',{},e.id+(opacity?' lyser':' är släckt')));
+        g.dataset.lit=String(lit);g.dataset.power=String(m.P);g.dataset.lamp=e.id;
+        g.setAttribute('role','img');g.setAttribute('aria-label',e.id+(lit?' lyser':' är släckt')+(s.watts?', '+fmt(m.P,'W'):''));
+        g.append(el('title',{},g.getAttribute('aria-label')));
+        if(s.watts)label += ' · '+fmt(m.P,'W');
       } else if(e.kind==='switch'){
         g.append(line(-d,0,-23,0),line(23,0,d,0),line(-23,0,s.open[e.id]?15:23,s.open[e.id]?-25:0,s.open[e.id]?'sym gap-hot':'sym'),circ(-23,0,4,'junction'),circ(23,0,4,'junction'));
       } else if(e.kind==='source'){
@@ -82,29 +89,33 @@
     svg.dataset.total=String(r.total);
     if(active)svg.querySelector('[data-action="'+active+'"]')?.focus({preventScroll:true});
     document.querySelectorAll('.view').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===s.view)));
-    for(const key of ['amps','volts','flow','warm','bypass'])$(key).setAttribute('aria-pressed',String(s[key]));
-    $('allMeters').setAttribute('aria-pressed',String(s.amps&&s.volts));
+    for(const key of ['amps','volts','watts','flow','warm','bypass'])$(key).setAttribute('aria-pressed',String(s[key]));
+    $('allMeters').setAttribute('aria-pressed',String(s.amps&&s.volts&&s.watts));
+    document.querySelectorAll('[data-level]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.level===s.level)));
+    for(const [k,v] of Object.entries({'1':s.view==='series','2':s.view==='parallel','3':s.view==='mix',a:s.amps,v:s.volts,w:s.watts,r:s.bypass,i:s.flow,m:s.amps&&s.volts&&s.watts}))stage.querySelectorAll('[data-command]').forEach(b=>{if(b.dataset.command===k)b.setAttribute('aria-pressed',String(v));});
     $('power').setAttribute('aria-pressed',String(s.on));
     $('power').textContent=s.on?'Strömkälla på':'Strömkälla av';
     $('bypass').textContent=s.bypass?'Lägg tillbaka resistorer':'Ta bort resistorer';
     $('warm').textContent=s.warm?'NTC: varm':'NTC: kall';
     $('ohm').value=s.adjustable+' Ω';
-    $('adjustable').disabled=s.bypass;$('warm').disabled=s.bypass||s.view==='series';
+    $('adjustable').disabled=s.bypass||s.level==='simple';$('warm').disabled=s.bypass||s.view==='series'||s.level==='simple';
     $('question').textContent=config.hint;
     $('live').textContent=config.label+'. '+(s.on?'Strömkälla på.':'Strömkälla av.')+' Lampor som lyser: '+(Object.entries(r.data).filter(([id,m])=>id.startsWith('L')&&m.P>1e-10).map(([id])=>id).join(', ')||'inga')+'.';
   }
   function transformChoice(view){if(s.view!==view){s.view=view;s.open={};diagram();}}
   function change(key){s[key]=!s[key];diagram();}
-  function all(){s.amps=s.volts=!(s.amps&&s.volts);diagram();}
+  function all(){s.amps=s.volts=s.watts=!(s.amps&&s.volts&&s.watts);diagram();}
+  function level(l){if(s.level!==l){s.level=l;s.open={};diagram();}}
+  document.querySelectorAll('[data-level]').forEach(b=>b.addEventListener('click',()=>level(b.dataset.level)));
   function flipPart(id){if(id==='B')change('on');else{s.open[id]=!s.open[id];diagram();}}
   svg.addEventListener('click',ev=>{const a=ev.target.closest('[data-action]');if(a)flipPart(a.dataset.action);});
   svg.addEventListener('keydown',ev=>{const a=ev.target.closest('[data-action]');if(a&&['Enter',' '].includes(ev.key)){ev.preventDefault();flipPart(a.dataset.action);}});
   document.querySelectorAll('.view').forEach(b=>b.addEventListener('click',()=>transformChoice(b.dataset.view)));
-  const ids={power:'on',bypass:'bypass',amps:'amps',volts:'volts',flow:'flow',warm:'warm'};
+  const ids={power:'on',bypass:'bypass',amps:'amps',volts:'volts',watts:'watts',flow:'flow',warm:'warm'};
   for(const [id,key] of Object.entries(ids))$(id).addEventListener('click',()=>change(key));
   $('allMeters').addEventListener('click',all);
   $('adjustable').addEventListener('input',ev=>{s.adjustable=+ev.target.value;diagram();});
-  $('reset').addEventListener('click',()=>{Object.assign(s,{on:true,bypass:false,amps:false,volts:false,flow:false,warm:false,adjustable:16,open:{}});$('adjustable').value='16';diagram();});
+  $('reset').addEventListener('click',()=>{Object.assign(s,{on:true,bypass:false,amps:false,volts:false,watts:false,flow:false,warm:false,adjustable:16,open:{}});$('adjustable').value='16';diagram();});
   let previousFocus=null;
   function inPresentation(){return document.fullscreenElement===stage||stage.classList.contains('full-fallback');}
   function showPanel(open){panel.hidden=!open;menu.setAttribute('aria-expanded',String(open));}
@@ -128,22 +139,23 @@
   menu.addEventListener('click',()=>showPanel(panel.hidden));
   svg.addEventListener('click',e=>{if(inPresentation()&&!e.target.closest('[data-action]')&&e.target===svg)showPanel(panel.hidden);});
   svg.addEventListener('dblclick',e=>{if(inPresentation()&&!e.target.closest('[data-action]')&&e.target===svg)fullscreen();});
-  const views={'1':'series','2':'parallel','3':'mix'},keys={a:'amps',v:'volts',p:'on',r:'bypass',i:'flow'};
+  const views={'1':'series','2':'parallel','3':'mix'},keys={a:'amps',v:'volts',w:'watts',p:'on',r:'bypass',i:'flow'};
   function command(k){
     if(views[k])transformChoice(views[k]);
     else if(keys[k])change(keys[k]);
     else if(k==='m')all();
+    else if(k==='k')level(s.level==='simple'?'large':'simple');
     else if(k==='z')zoom();
     else if(k==='f')fullscreen();
     else return false;
     return true;
   }
-  panel.addEventListener('click',e=>{const btn=e.target.closest('[data-command]');if(btn)command(btn.dataset.command);});
+  stage.addEventListener('click',e=>{const btn=e.target.closest('[data-command]');if(btn)command(btn.dataset.command);});
   stage.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
     const k=e.key.toLowerCase();
     if(k==='escape'&&stage.classList.contains('full-fallback')){e.preventDefault();fallback(false);}
-    else if((e.target===svg||e.target.closest('[data-action]'))&&command(k))e.preventDefault();
+    else if((inPresentation()||e.target===svg||e.target.closest('[data-action]'))&&command(k))e.preventDefault();
   });
   diagram();
 })();

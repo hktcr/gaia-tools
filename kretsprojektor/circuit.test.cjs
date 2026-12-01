@@ -45,3 +45,16 @@ test('one open series switch can have the full voltage and isolated islands are 
   const g=solve(configs.series,{open:{S1:true,S2:true}});
   assert.equal(g.data.S1.U,null);near(g.data.L1.U,0,'lampan i flytande del');
 });
+test('simple circuits provide exact comparable lamp powers and one fixed glow scale',()=>{
+ const {simple,lampGlow}=require('./circuit.js');
+ const want={series:[3,3],parallel:[12,12],mix:[4/3,4/3,16/3]};
+ for(const [k,target] of Object.entries(want)){
+   const c=simple[k],m=solve(c,{on:true});
+   target.forEach((p,i)=>near(m.data['L'+(i+1)].P,p,k+' lamp '+(i+1)));
+   for(const s of [{on:false},{open:{[k==='series'?'S1':'S3']:true}}]){
+     const d=solve(c,s);for(const e of c.edges.filter(x=>x.kind==='lamp'))near(d.data[e.id].P,0,k+' off');
+   }
+ }
+ near(lampGlow(3),.5,'stable scale');near(lampGlow(12),1,'12 W reference');near(lampGlow(0),0,'dark');
+ assert.ok(lampGlow(.01)>0&&lampGlow(.01)<lampGlow(1));
+});

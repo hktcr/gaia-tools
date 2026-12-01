@@ -2,3 +2,10 @@
 @media (max-width:650px){.top{align-items:flex-start}.actions{gap:5px}.actions button{font-size:.76rem;padding:.45rem}.top,.below{padding-top:10px;padding-bottom:10px}#stage{height:57vw;min-height:177px;padding:0 2px}}
 
 #stage.zoomed{place-items:stretch}#stage.zoomed #canvas{overflow:auto}#stage.zoomed #circuit{width:max(100%,960px);height:auto;min-height:100%;touch-action:pan-x pan-y}#circuit:focus-visible{outline:2px solid #0f5261;outline-offset:-2px} .project-tools{display:none;position:absolute;top:8px;right:8px;z-index:2;max-width:min(360px,calc(100% - 16px));text-align:right}#stage:fullscreen .project-tools,#stage.full-fallback .project-tools{display:block}.project-tools:hover #projectMenu,.project-tools:focus-within #projectMenu,#projectMenu[aria-expanded=true]{opacity:1}#projectMenu{opacity:0;min-height:44px}#projectPanel{margin-top:5px;padding:8px;background:#fff;border:1px solid #879ca6;border-radius:8px;box-shadow:0 6px 20px #0002}#projectPanel button{margin:2px;min-height:44px}@media (pointer:coarse){#projectMenu{opacity:1}}
+
+.project-level{display:none;position:absolute;top:8px;left:8px;z-index:3}
+#stage:fullscreen .project-level,#stage.full-fallback .project-level{display:flex}
+.project-level button{min-height:42px;padding:.45rem .68rem}
+#projectMenu{opacity:1}
+button.w[aria-pressed=true]{background:#734610;border-color:#734610}
+.lamp-halo{pointer-events:none}

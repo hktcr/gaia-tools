@@ -67,6 +67,29 @@
     ],
     meters:[meter(204,589,'total','Totalt'), ...ys.map((y,i)=>meter([820,820,768][i],y-(i===2?57:38),['L2','L4','L5'][i],'Gren '+(i+1)))]
   };
+  // Smaller versions for discussion before moving to the larger schematics.
+  const ap=[175,200],an=[175,490],xL=325,xR=1040,yA=210,yB=443;
+  const seriesSmall={label:'Serie',hint:'Två lampor, en enda strömväg. Vad händer när brytaren öppnas?',p:ap,n:an,joins:[],edges:[
+    wire(ap,[175,140],'total'),...line([175,140],[1040,140],[sw('S1',[280,140],[400,140]),lamp('L1',[660,140],[810,140])],'total'),
+    wire([1040,140],[1040,530],'total'),...line([1040,530],[175,530],[lamp('L2',[815,530],[665,530])],'total'),
+    wire([175,530],an,'total'),supply(ap,an)],meters:[meter(482,96,'total','Före L1'),meter(484,572,'total','Efter L2')]};
+  function parallelSmall(mixed){
+    const p=[135,250],n=[135,470], left=[xL,120], right=[xR,565];
+    return {label:mixed?'Blandad':'Parallell',hint:mixed?'En gemensam lampa ligger i serie med båda grenarna.':'Två grenar, samma ändpunkter.',p,n,joins:[[xL,yA],[xL,yB],[xR,yA],[xR,yB]],edges:[
+      wire(p,[135,120],'total'),...line([135,120],left,mixed?[lamp('L3',[157,120],[299,120])]:[],'total'),
+      wire(left,[xL,yA],'total'),wire([xL,yA],[xL,yB],'L2'),
+      wire([xR,yA],[xR,yB],'L1'),wire([xR,yB],right,'total'),
+      ...branch(1,yA,[lamp('L1',[660,yA],[810,yA])],'L1',xL,xR),
+      ...branch(2,yB,[lamp('L2',[660,yB],[810,yB])],'L2',xL,xR),
+      ...line(right,[135,565],[sw('S3',[915,565],[793,565])],'total'),wire([135,565],n,'total'),supply(p,n)],
+      meters:[meter(440,526,'total','Totalt'),meter(570,168,'L1','Gren 1'),meter(570,401,'L2','Gren 2')]};
+  }
+  const simple={series:seriesSmall,parallel:parallelSmall(false),mix:parallelSmall(true)};
+  function lampGlow(power){
+    const reference=E*E/12; // A single 12-ohm lamp directly across the ideal source: 12 W.
+    if(!Number.isFinite(power)||power<=EPS)return 0;
+    return Math.sqrt(Math.min(1,power/reference));
+  }
   const configs={series,parallel,mix};
   const isR=e=>['fixed','variable','ntc'].includes(e.kind);
   const ohms=(e,s)=>e.kind==='variable'?Math.max(4,Math.min(32,Number(s.adjustable)||16)):e.kind==='ntc'?(s.warm?8:24):e.ohm;
@@ -132,5 +155,5 @@
     const flow=f=>f==='total'?clean(total):Array.isArray(f)?clean(f.reduce((x,k)=>x+(data[k]?.I??0),0)):data[f]?.I??0;
     return {data,total:clean(total),volts,flow};
   }
-  return {configs,isR,solve};
+  return {configs,simple,isR,solve,lampGlow};
 });
