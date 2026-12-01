@@ -3,7 +3,7 @@
   'use strict';
   const ns='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
   const el=(name,attr={},str)=>{const a=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attr))a.setAttribute(k,v);if(str!=null)a.textContent=str;return a;};
-  const {configs,simple,solve,isR,lampGlow}=window.Kretsmodell;
+  const {levels,solve,isR,lampGlow}=window.Kretsmodell;
   const svg=$('circuit'),stage=$('stage'),panel=$('projectPanel'),menu=$('projectMenu'), s={view:'series',level:'large',watts:false,on:true,bypass:false,amps:false,volts:false,flow:false,warm:false,adjustable:16,open:{}};
   const fmt=(n,unit)=>n==null?'—':new Intl.NumberFormat('sv-SE',{maximumFractionDigits:unit==='A'||unit==='W'?3:2,minimumFractionDigits:0}).format(Math.abs(n))+' '+unit;
   const line=(x1,y1,x2,y2,cls='sym')=>el('line',{x1,y1,x2,y2,class:cls});
@@ -16,7 +16,12 @@
     return g;
   }
   function diagram(){
-    const config=(s.level==='simple'?simple:configs)[s.view],r=solve(config,s),active=document.activeElement?.dataset?.action;
+    const config=levels[s.level][s.view],r=solve(config,s),active=document.activeElement?.dataset?.action;
+    const [width,height]=config.size??[1240,688];
+    svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+    stage.style.setProperty('--diagram-ratio',width+'/'+height);
+    stage.style.setProperty('--zoom-width',Math.round(width*.87)+'px');
+    svg.dataset.level=s.level;svg.dataset.view=s.view;
     const wires=el('g'),components=el('g'),arrows=el('g'),meters=el('g'),annotations=el('g');
     function metersAcross(e,m,x,y,h){
       const size=35;let p1,p2,cap;
@@ -54,7 +59,7 @@
         }
         const glow=lit?'hsl(40 100% '+(88-32*strength)+'%)':'#fff';
         g.append(line(-d,0,-23,0),line(23,0,d,0),circ(0,0,23,'sym',glow),line(-11,-11,11,11),line(-11,11,11,-11));
-        g.dataset.lit=String(lit);g.dataset.power=String(m.P);g.dataset.lamp=e.id;
+        g.dataset.glow=String(strength);g.dataset.lit=String(lit);g.dataset.power=String(m.P);g.dataset.lamp=e.id;
         g.setAttribute('role','img');g.setAttribute('aria-label',e.id+(lit?' lyser':' är släckt')+(s.watts?', '+fmt(m.P,'W'):''));
         g.append(el('title',{},g.getAttribute('aria-label')));
         if(s.watts)label += ' · '+fmt(m.P,'W');
@@ -74,7 +79,7 @@
         label+=e.kind==='ntc'?' · NTC':e.kind==='variable'?' · ställbar':'';
       }
       components.append(g);
-      let lx=x,ly=y-(e.kind==='lamp'?35:27);
+      let lx=x,ly=y-(e.kind==='lamp'?45:27);
       if(!h){lx=x+(e.kind==='source'?51:-39);ly=e.kind==='source'?y-39:y-45;}
       if(e.kind==='switch'&&s.open[e.id]&&h)ly=y-36;
       if(e.kind==='switch'&&s.open[e.id]&&!h)lx=x-56;
@@ -98,7 +103,7 @@
     $('bypass').textContent=s.bypass?'Lägg tillbaka resistorer':'Ta bort resistorer';
     $('warm').textContent=s.warm?'NTC: varm':'NTC: kall';
     $('ohm').value=s.adjustable+' Ω';
-    $('adjustable').disabled=s.bypass||s.level==='simple';$('warm').disabled=s.bypass||s.view==='series'||s.level==='simple';
+    $('adjustable').disabled=s.bypass||!config.edges.some(e=>e.kind==='variable');$('warm').disabled=s.bypass||!config.edges.some(e=>e.kind==='ntc');
     $('question').textContent=config.hint;
     $('live').textContent=config.label+'. '+(s.on?'Strömkälla på.':'Strömkälla av.')+' Lampor som lyser: '+(Object.entries(r.data).filter(([id,m])=>id.startsWith('L')&&m.P>1e-10).map(([id])=>id).join(', ')||'inga')+'.';
   }
@@ -144,7 +149,7 @@
     if(views[k])transformChoice(views[k]);
     else if(keys[k])change(keys[k]);
     else if(k==='m')all();
-    else if(k==='k')level(s.level==='simple'?'large':'simple');
+    else if(k==='k'){const keys=Object.keys(levels);level(keys[(keys.indexOf(s.level)+1)%keys.length]);}
     else if(k==='z')zoom();
     else if(k==='f')fullscreen();
     else return false;

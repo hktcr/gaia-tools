@@ -85,6 +85,72 @@
       meters:[meter(440,526,'total','Totalt'),meter(570,168,'L1','Gren 1'),meter(570,401,'L2','Gren 2')]};
   }
   const simple={series:seriesSmall,parallel:parallelSmall(false),mix:parallelSmall(true)};
+  // Width and rows are explicit so the diagram does not pretend that a wire crossing is a junction.
+  const box=(id,x,y,dir,kind)=>{
+    const w=kind==='switch'?78:kind==='lamp'?100:104, a=[x-dir*w/2,y],b=[x+dir*w/2,y];
+    return kind==='switch'?sw(id,a,b):kind==='lamp'?lamp(id,a,b):resistor(id,a,b,kind);
+  };
+  function seriesRows(large){
+    const width=large?1720:1240, left=194,right=width-83, rows=large?[5,5,6]:[4,4], startY=116, gap=large?235:208;
+    const p=[65,176],n=[65,332],bottom=startY+rows.length*gap-37,edges=[],meters=[];
+    let lamps=0;
+    edges.push(wire(p,[65,startY],'total'),wire([65,startY],[left,startY],'total'));
+    rows.forEach((nLamps,k)=>{
+      const y=startY+k*gap,dir=k%2?-1:1, x0=dir>0?left:right,x1=dir>0?right:left;
+      const pieces=[['S'+(k+1),'switch']];
+      for(let j=0;j<nLamps;j++){
+        pieces.push(['L'+(++lamps),'lamp']);
+        if(j===1&&k===0)pieces.push(['R1','fixed']);
+        if(j===2&&k===1)pieces.push(['R2','variable']);
+        if(j===3&&k===2)pieces.push(['R3','ntc']);
+      }
+      const step=(x1-x0)/pieces.length;
+      edges.push(...line([x0,y],[x1,y],pieces.map(([id,kind],j)=>box(id,x0+(j+.5)*step,y,dir,kind)),'total'));
+      edges.push(wire([x1,y],[x1,k===rows.length-1?bottom:y+gap],'total'));
+      meters.push(meter(x0+.09*(x1-x0),y+97,'total','Ström i ledningen, rad '+(k+1)));
+    });
+    edges.push(wire([rows.length%2?right:left,bottom],[65,bottom],'total'),wire([65,bottom],n,'total'),supply(p,n));
+    return {p,n,edges,meters,joins:[],size:[width,bottom+86],label:'Serie',
+      hint:lamps+' identiska lampor i en enda strömväg. De lyser lika starkt i modellen även när en resistor läggs till. Vad händer om du öppnar valfri brytare?'};
+  }
+  function branchRows(large,mixed){
+    const width=large?1720:1320, left=mixed?370:205,right=width-87, top=174,gap=large?128:136;
+    const counts=large?[1,2,3,4,5,3,2]:[1,2,3,2], yy=counts.map((_,j)=>top+j*gap), last=yy.at(-1), bottom=last+112;
+    const p=[65,230],n=[65,405], edges=[],meters=[],joins=[],flows=[];let lampNo=0;
+    const common=mixed?[box('LG',(65+left)/2,92,1,'lamp')]:[];
+    edges.push(wire(p,[65,92],'total'),...line([65,92],[left,92],common,'total'),wire([left,92],[left,top],'total'));
+    const branches=counts.map((count,j)=>{
+      const y=yy[j], flow='L'+(lampNo+1), pieces=[['S'+(j+1),'switch']];
+      flows.push(flow);
+      for(let k=0;k<count;k++)pieces.push(['L'+(++lampNo),'lamp']);
+      if(j===1)pieces.push(['R1','fixed']);
+      if(j===2)pieces.push(['R2','variable']);
+      if(j===counts.length-1)pieces.push(['R3','ntc']);
+      const step=(right-left)/pieces.length;
+      const row=line([left,y],[right,y],pieces.map(([id,kind],k)=>box(id,left+(k+.5)*step,y,1,kind)),flow);
+      meters.push(meter(left-62,y,flow,'Gren '+(j+1)));
+      return row;
+    });
+    for(let j=0;j<yy.length;j++){
+      const y=yy[j]; joins.push([left,y],[right,y]); edges.push(...branches[j]);
+      if(j+1<yy.length){
+        edges.push(wire([left,y],[left,yy[j+1]],flows.slice(j+1)),wire([right,y],[right,yy[j+1]],flows.slice(0,j+1)));
+      }
+    }
+    edges.push(wire([right,last],[right,bottom],'total'),
+      ...line([right,bottom],[65,bottom],[box('SH',right-150,bottom,-1,'switch')],'total'),
+      wire([65,bottom],n,'total'),supply(p,n));
+    meters.unshift(meter(left+290,bottom-38,'total','Totalt'));
+    const hint=mixed?'LG ligger i serie med hela grennätet. Öppna en gren och jämför hur LG och lamporna i andra grenar påverkas.':
+      'Alla '+counts.length+' grenar har samma spänning mellan skenorna. Jämför lampor i olika långa grenar och prova en brytare.';
+    return {p,n,edges,meters,joins,size:[width,bottom+86],label:mixed?'Blandad':'Parallell',hint};
+  }
+  const levels={
+    simple,
+    large:{series,parallel,mix},
+    medium:{series:seriesRows(false),parallel:branchRows(false,false),mix:branchRows(false,true)},
+    huge:{series:seriesRows(true),parallel:branchRows(true,false),mix:branchRows(true,true)}
+  };
   function lampGlow(power){
     const reference=E*E/12; // A single 12-ohm lamp directly across the ideal source: 12 W.
     if(!Number.isFinite(power)||power<=EPS)return 0;
@@ -155,5 +221,5 @@
     const flow=f=>f==='total'?clean(total):Array.isArray(f)?clean(f.reduce((x,k)=>x+(data[k]?.I??0),0)):data[f]?.I??0;
     return {data,total:clean(total),volts,flow};
   }
-  return {configs,simple,isR,solve,lampGlow};
+  return {configs,simple,levels,isR,solve,lampGlow};
 });

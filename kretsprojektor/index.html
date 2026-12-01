@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kretsprojektorn · Serie, parallell och blandad</title>
 <meta name="description" content="Interaktiva kopplingsscheman för undervisning. Visa lampor, brytare och mätvärden på projektorn.">
-<link rel="stylesheet" href="style.css?v=2">
-<script src="circuit.js?v=2" defer></script><script src="app.js?v=2" defer></script>
+<link rel="stylesheet" href="style.css?v=3">
+<script src="circuit.js?v=3" defer></script><script src="app.js?v=3" defer></script>
 </head>
 <body>
 <header class="top">
@@ -14,7 +14,7 @@
     <div class="seg" role="group" aria-label="Välj koppling">
       <button type="button" class="view" data-view="series">1 Serie</button><button type="button" class="view" data-view="parallel">2 Parallell</button><button type="button" class="view" data-view="mix">3 Blandad</button>
     </div>
-    <div class="seg complexity" role="group" aria-label="Välj komplexitet"><button type="button" data-level="simple">Enkel</button><button type="button" data-level="large">Stor</button></div>
+    <div class="seg complexity" role="group" aria-label="Välj komplexitet"><button type="button" data-level="simple">Litet 1</button><button type="button" data-level="large">Litet 2</button><button type="button" data-level="medium">Medelstort</button><button type="button" data-level="huge">Mycket stort</button></div>
     <div class="actions">
       <button type="button" id="power">Strömkälla på</button><button type="button" id="bypass">Ta bort resistorer</button>
       <button type="button" id="allMeters">Alla mätare</button><button type="button" id="amps" class="a">A · Ström</button><button type="button" id="volts" class="v">V · Spänning</button><button type="button" id="flow">Strömpilar</button>
@@ -25,7 +25,7 @@
 <main>
 <section id="stage" aria-label="Kopplingsschema">
   <div id="canvas"><svg id="circuit" tabindex="0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 688" aria-label="Interaktivt kopplingsschema. Tab går till strömkällan och brytarna."></svg></div>
-  <div class="project-level seg complexity" role="group" aria-label="Komplexitet och mätvärden i helskärm"><button type="button" data-level="simple" title="Enkel krets (K)">Enkel</button><button type="button" data-level="large" title="Stort schema (K)">Stor</button><button type="button" class="a" data-command="a" aria-label="Visa eller dölj amperemätarna" title="Ström i ampere (A)">A</button><button type="button" class="v" data-command="v" aria-label="Visa eller dölj voltmätarna" title="Spänning i volt (V)">V</button><button type="button" class="w" data-command="w" aria-label="Visa eller dölj lampornas effekt" title="Effekt i watt (W)">W</button></div>
+  <div class="project-level seg complexity" role="group" aria-label="Komplexitet och mätvärden i helskärm"><button type="button" data-level="simple">Litet 1</button><button type="button" data-level="large">Litet 2</button><button type="button" data-level="medium">Medelstort</button><button type="button" data-level="huge">Mycket stort</button><button type="button" class="a" data-command="a" aria-label="Visa eller dölj amperemätarna" title="Ström i ampere (A)">A</button><button type="button" class="v" data-command="v" aria-label="Visa eller dölj voltmätarna" title="Spänning i volt (V)">V</button><button type="button" class="w" data-command="w" aria-label="Visa eller dölj lampornas effekt" title="Effekt i watt (W)">W</button></div>
   <div class="project-tools"><button type="button" id="projectMenu" aria-expanded="false" aria-controls="projectPanel">Kontroller</button>
   <div id="projectPanel" hidden aria-label="Projektorkontroller">
   <button type="button" data-command="1">Serie</button><button type="button" data-command="2">Parallell</button><button type="button" data-command="3">Blandad</button>
@@ -43,9 +43,10 @@
   <details>
     <summary>Så fungerar visningen</summary>
     <ul>
-      <li>Klicka på brytarna eller strömkällan i bilden. I helskärm öppnar du kontrollerna via översta högra hörnet, med Tab eller genom att trycka på en tom yta. För genvägar: sätt fokus på schemat. Använd <kbd>1</kbd>–<kbd>3</kbd> för krets, <kbd>P</kbd> för matning, <kbd>R</kbd> för resistorer, <kbd>M</kbd> för alla mätare, <kbd>A</kbd>/<kbd>V</kbd> för varsin mätartyp, <kbd>W</kbd> för lampornas effekt, <kbd>K</kbd> för Enkel/Stor och <kbd>I</kbd> för strömpilar. <kbd>F</kbd> för helskärm och <kbd>Z</kbd> för större schema; <kbd>Esc</kbd> eller dubbelklick på tom yta för att gå tillbaka.</li>
+      <li>Klicka på brytarna eller strömkällan i bilden. I helskärm öppnar du kontrollerna via översta högra hörnet, med Tab eller genom att trycka på en tom yta. För genvägar: sätt fokus på schemat. Använd <kbd>1</kbd>–<kbd>3</kbd> för krets, <kbd>P</kbd> för matning, <kbd>R</kbd> för resistorer, <kbd>M</kbd> för alla mätare, <kbd>A</kbd>/<kbd>V</kbd> för varsin mätartyp, <kbd>W</kbd> för lampornas effekt, <kbd>K</kbd> för att växla mellan de fyra storlekarna och <kbd>I</kbd> för strömpilar. <kbd>F</kbd> för helskärm och <kbd>Z</kbd> för större schema; <kbd>Esc</kbd> eller dubbelklick på tom yta för att gå tillbaka.</li>
       <li>När resistorerna tas bort ersätts de med ledning. Annars skulle det bli ett avbrott. Lamporna är kvar.</li>
       <li><b>A</b> visar konventionell ström genom en ledare eller gren. <b>V</b> jämför två punkter: över en lampa, en resistor, en brytare eller källan. <b>—</b> betyder att modellen inte kan bestämma spänningen mellan två sådana mätpunkter.</li>
+      <li><b>Prova först:</b> Välj <i>Parallell → Mycket stort</i> och ta bort resistorerna. Den ensamma lampan i gren 1 får 12 V. Två likadana lampor i gren 2 får 6 V var och fem i gren 5 får 2,4 V var. Slå på W för att jämföra: 12 W, 3 W respektive 0,48 W per lampa. Det är spänningen över hela grenen (inte över varje enskild lampa) som är lika.</li>
       <li>Modell: ideal likström och ideala mätare. Samma 12 Ω i alla lampor; verkliga glödlampor ändrar resistans med temperaturen. Lampans sken följer den beräknade effekten. Skalan är densamma i alla vyer: 12 W är jämförelsens starkaste sken. Skenet överdriver lägre effekter lite så att de syns på projektorn. Slå på W för att jämföra de beräknade effekterna. Det är inte en mätning av verklig ljusstyrka. Strömkällan ger 12 V på och 0 V av i modellen. NTC har två förenklade temperaturlägen.</li>
     </ul>
   </details>

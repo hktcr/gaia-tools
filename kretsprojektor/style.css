@@ -9,3 +9,9 @@
 #projectMenu{opacity:1}
 button.w[aria-pressed=true]{background:#734610;border-color:#734610}
 .lamp-halo{pointer-events:none}
+
+#stage.zoomed #circuit{width:max(100%,var(--zoom-width,1080px));aspect-ratio:var(--diagram-ratio,1240/688)}
+#stage:fullscreen,#stage.full-fallback{grid-template-rows:minmax(0,1fr);padding-top:52px}
+.project-level{max-width:calc(100% - 124px)}
+@media(max-width:650px){#stage:fullscreen,#stage.full-fallback{padding-top:86px}.project-level button{min-height:36px;font-size:.75rem;padding:.36rem .45rem}}
+@media(max-width:420px){.project-level{max-width:calc(100% - 16px)}.project-tools{top:44px}}
