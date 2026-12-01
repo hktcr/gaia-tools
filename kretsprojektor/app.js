@@ -23,6 +23,15 @@
     stage.style.setProperty('--zoom-width',Math.round(width*.87)+'px');
     svg.dataset.level=s.level;svg.dataset.view=s.view;
     const wires=el('g'),components=el('g'),arrows=el('g'),meters=el('g'),annotations=el('g');
+    if(config.pro){
+      annotations.append(txt(725,54,'MANÖVERPANEL · LAMPKRETSAR','drawing-title'),
+        txt(1540,51,'02 · 12 V LIKSTRÖM · PRINCIPSCHEMA','drawing-meta'),
+        line(52,69,1839,69,'drawing-rule'),
+        txt(453,140,'+12 V EFTER S0','drawing-meta'),txt(1818,140,'0 V','drawing-meta'),
+        line(52,1083,1839,1083,'drawing-rule'),
+        txt(405,1120,'S = brytare     L = lampa     R = resistor','drawing-meta'),
+        txt(1421,1120,'Förenklad undervisningsmodell · inte en installationsritning','drawing-meta'));
+    }
     function metersAcross(e,m,x,y,h){
       const size=35;let p1,p2,cap;
       if(h){
@@ -70,7 +79,7 @@
         g.append(line(-d,0,-13,0,cls),line(13,0,d,0,cls),line(-13,-23,-13,23,cls),line(13,-13,13,13,cls));
         const sy=e.a[1]<e.b[1]?1:-1;
         annotations.append(txt(x-30,y-25*sy,'+'),txt(x-30,y+22*sy,'−'));
-        label=s.on?'12 V':'Av';
+        label=s.on?(config.pro?'B · 12 V':'12 V'):'Av';
       } else {
         g.append(line(-d,0,-35,0),line(35,0,d,0));
         const box=rect(-35,-15,70,30,1,'sym');box.style.fill='white';g.append(box);
@@ -107,10 +116,10 @@
     $('question').textContent=config.hint;
     $('live').textContent=config.label+'. '+(s.on?'Strömkälla på.':'Strömkälla av.')+' Lampor som lyser: '+(Object.entries(r.data).filter(([id,m])=>id.startsWith('L')&&m.P>1e-10).map(([id])=>id).join(', ')||'inga')+'.';
   }
-  function transformChoice(view){if(s.view!==view){if(s.level==='brutal')s.level='huge';s.view=view;s.open={...levels[s.level][view].defaultOpen};diagram();}}
+  function transformChoice(view){if(s.view!==view){if(!levels[s.level][view])s.level='huge';s.view=view;s.open={...levels[s.level][view].defaultOpen};diagram();}}
   function change(key){s[key]=!s[key];diagram();}
   function all(){s.amps=s.volts=s.watts=!(s.amps&&s.volts&&s.watts);diagram();}
-  function level(l){if(s.level!==l){s.level=l;if(l==='brutal')s.view='mix';s.open={...levels[l][s.view].defaultOpen};diagram();}}
+  function level(l){if(s.level!==l){s.level=l;if(!levels[l][s.view])s.view='mix';s.open={...levels[l][s.view].defaultOpen};diagram();}}
   document.querySelectorAll('[data-level]').forEach(b=>b.addEventListener('click',()=>level(b.dataset.level)));
   function flipPart(id){if(id==='B')change('on');else{s.open[id]=!s.open[id];diagram();}}
   svg.addEventListener('click',ev=>{const a=ev.target.closest('[data-action]');if(a)flipPart(a.dataset.action);});

@@ -20,3 +20,10 @@ button.w[aria-pressed=true]{background:#734610;border-color:#734610}
 @media(max-width:420px){.project-tools{top:49px}.project-level button{padding:.31rem .37rem;font-size:.70rem}}
 .project-level{pointer-events:none}.project-level button{pointer-events:auto}
 @media(max-width:420px){.project-tools{top:80px}#stage:fullscreen,#stage.full-fallback{padding-top:130px}}
+
+.drawing-title,.drawing-meta{fill:#294552;dominant-baseline:middle;text-anchor:middle;pointer-events:none}
+.drawing-title{font:700 29px system-ui;letter-spacing:2px}
+.drawing-meta{font:600 19px system-ui;letter-spacing:.7px}
+.drawing-rule{stroke:#68808a;stroke-width:1.6}
+@media(min-width:651px) and (max-width:930px){#stage:fullscreen,#stage.full-fallback{padding-top:96px}}
+@media(max-width:420px){.project-tools{top:109px}#stage:fullscreen,#stage.full-fallback{padding-top:161px}}

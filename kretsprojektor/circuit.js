@@ -181,13 +181,47 @@
     return {p,n,edges,joins,meters,defaultOpen,exactFlow:true,size:[2060,1110],label:'Blandad · bryggnät',
       hint:'40 lampor. Alla tolv bryggor börjar öppna. Stäng B11 och öppna sedan SA. Kan en del av översta raden fortfarande lysa?'};
   }
+  function professionalPanel(){
+    // Pedagogical example only: a 12 V DC panel with common supply and return.
+    // Every join below is rendered as a solid junction; no crossing denotes a join.
+    const p=[88,395],n=[88,603],left=335,right=1818,top=119,bottom=1053;
+    const y=[202,352,502,652,842,1010],edges=[],joins=[],legend=[],meters=[];
+    const h=(yy,x,parts,end)=>edges.push(...line([x,yy],[end,yy],parts));
+    const load=(id,x,yy)=>lamp(id,[x-42,yy],[x+42,yy]);
+    const toggle=(id,x,yy)=>sw(id,[x-42,yy],[x+42,yy]);
+    const r=(id,x,yy,kind='fixed')=>resistor(id,[x-48,yy],[x+48,yy],kind);
+    const branch=(i,y,parts)=>h(y,left,[toggle('S'+i,466,y),...parts],right);
+    edges.push(wire(p,[88,top]),...line([88,top],[left,top],[toggle('S0',214,top)]),wire([left,top],[left,y[0]]));
+    for(let i=0;i<y.length;i++){
+      if(i+1<y.length){edges.push(wire([left,y[i]],[left,y[i+1]]),wire([right,y[i]],[right,y[i+1]]));}
+      if(i<y.length-1)joins.push([left,y[i]]);
+      if(i>0)joins.push([right,y[i]]);
+      meters.push(meter(381,y[i]-26,['L01','L04','L08','L11','L16','L20'][i],'Ström i grupp '+(i+1)));
+    }
+    branch(1,y[0],[load('L01',760,y[0]),load('L02',1030,y[0]),load('L03',1340,y[0]),r('R1',1590,y[0])]);
+    branch(2,y[1],[load('L04',750,y[1]),load('L05',964,y[1]),load('L06',1210,y[1]),load('L07',1480,y[1])]);
+    branch(3,y[2],[load('L08',760,y[2]),load('L09',1090,y[2]),load('L10',1430,y[2])]);
+    const yy=y[3],lo=yy+70,hi=yy-67,a=930,b=1670;
+    h(yy,left,[toggle('S4',466,yy),load('L11',694,yy)],a);
+    for(const x of [a,b]){edges.push(wire([x,hi],[x,yy]),wire([x,yy],[x,lo]));joins.push([x,yy]);}
+    h(hi,a,[toggle('S7',1042,hi),load('L12',1214,hi),load('L13',1460,hi)],b);
+    h(lo,a,[toggle('S8',1042,lo),load('L14',1214,lo),load('L15',1460,lo)],b);
+    h(yy,b,[],right);
+    branch(5,y[4],[load('L16',760,y[4]),r('R2',978,y[4],'variable'),load('L17',1220,y[4]),load('L18',1440,y[4]),load('L19',1630,y[4])]);
+    branch(6,y[5],[load('L20',760,y[5]),load('L21',1000,y[5]),load('L22',1260,y[5]),r('R3',1540,y[5],'ntc')]);
+    meters.unshift(meter(268,top-19,'total','Totalström från källan'));
+    edges.push(wire([right,y.at(-1)],[right,bottom]),wire([right,bottom],[88,bottom]),wire([88,bottom],n),supply(p,n));
+    return {p,n,edges,joins,meters,defaultOpen:{S8:true},exactFlow:true,pro:true,size:[1900,1160],label:'Brutal professionell · manöverpanel',
+      hint:'Läs från +12 V till 0 V. Öppna S0 för att bryta allt. Stäng S8 och jämför L11 med lamporna i de två grenarna. Vad händer med de övriga grupperna?'};
+  }
   const brutal=bridgeGrid();
   const levels={
     simple,
     large:{series,parallel,mix},
     medium:{series:seriesRows(false),parallel:branchRows(false,false),mix:branchRows(false,true)},
     huge:{series:seriesRows(true),parallel:branchRows(true,false),mix:branchRows(true,true)},
-    brutal:{mix:brutal}
+    brutal:{mix:brutal},
+    professional:{mix:professionalPanel()}
   };
   function lampGlow(power){
     const reference=E*E/12; // A single 12-ohm lamp directly across the ideal source: 12 W.

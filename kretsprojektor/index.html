@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kretsprojektorn · Serie, parallell och blandad</title>
 <meta name="description" content="Interaktiva kopplingsscheman för undervisning. Visa lampor, brytare och mätvärden på projektorn.">
-<link rel="stylesheet" href="style.css?v=4">
-<script src="circuit.js?v=4" defer></script><script src="app.js?v=4" defer></script>
+<link rel="stylesheet" href="style.css?v=5">
+<script src="circuit.js?v=5" defer></script><script src="app.js?v=5" defer></script>
 </head>
 <body>
 <header class="top">
@@ -14,7 +14,7 @@
     <div class="seg" role="group" aria-label="Välj koppling">
       <button type="button" class="view" data-view="series">1 Serie</button><button type="button" class="view" data-view="parallel">2 Parallell</button><button type="button" class="view" data-view="mix">3 Blandad</button>
     </div>
-    <div class="seg complexity" role="group" aria-label="Välj komplexitet"><button type="button" data-level="simple">Litet 1</button><button type="button" data-level="large">Litet 2</button><button type="button" data-level="medium">Medelstort</button><button type="button" data-level="huge">Mycket stort</button><button type="button" data-level="brutal">Brutalt stort</button></div>
+    <div class="seg complexity" role="group" aria-label="Välj komplexitet"><button type="button" data-level="simple">Litet 1</button><button type="button" data-level="large">Litet 2</button><button type="button" data-level="medium">Medelstort</button><button type="button" data-level="huge">Mycket stort</button><button type="button" data-level="brutal">Brutalt stort</button><button type="button" data-level="professional">Brutal professionell</button></div>
     <div class="actions">
       <button type="button" id="power">Strömkälla på</button><button type="button" id="bypass">Ta bort resistorer</button>
       <button type="button" id="allMeters">Alla mätare</button><button type="button" id="amps" class="a">A · Ström</button><button type="button" id="volts" class="v">V · Spänning</button><button type="button" id="flow">Strömpilar</button>
@@ -25,7 +25,7 @@
 <main>
 <section id="stage" aria-label="Kopplingsschema">
   <div id="canvas"><svg id="circuit" tabindex="0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 688" aria-label="Interaktivt kopplingsschema. Tab går till strömkällan och brytarna."></svg></div>
-  <div class="project-level seg complexity" role="group" aria-label="Komplexitet och mätvärden i helskärm"><button type="button" data-level="simple">Litet 1</button><button type="button" data-level="large">Litet 2</button><button type="button" data-level="medium">Medelstort</button><button type="button" data-level="huge">Mycket stort</button><button type="button" data-level="brutal">Brutalt stort</button><button type="button" class="a" data-command="a" aria-label="Visa eller dölj amperemätarna" title="Ström i ampere (A)">A</button><button type="button" class="v" data-command="v" aria-label="Visa eller dölj voltmätarna" title="Spänning i volt (V)">V</button><button type="button" class="w" data-command="w" aria-label="Visa eller dölj lampornas effekt" title="Effekt i watt (W)">W</button></div>
+  <div class="project-level seg complexity" role="group" aria-label="Komplexitet och mätvärden i helskärm"><button type="button" data-level="simple">Litet 1</button><button type="button" data-level="large">Litet 2</button><button type="button" data-level="medium">Medelstort</button><button type="button" data-level="huge">Mycket stort</button><button type="button" data-level="brutal">Brutalt stort</button><button type="button" data-level="professional">Brutal professionell</button><button type="button" class="a" data-command="a" aria-label="Visa eller dölj amperemätarna" title="Ström i ampere (A)">A</button><button type="button" class="v" data-command="v" aria-label="Visa eller dölj voltmätarna" title="Spänning i volt (V)">V</button><button type="button" class="w" data-command="w" aria-label="Visa eller dölj lampornas effekt" title="Effekt i watt (W)">W</button></div>
   <div class="project-tools"><button type="button" id="projectMenu" aria-expanded="false" aria-controls="projectPanel">Kontroller</button>
   <div id="projectPanel" hidden aria-label="Projektorkontroller">
   <button type="button" data-command="1">Serie</button><button type="button" data-command="2">Parallell</button><button type="button" data-command="3">Blandad</button>
