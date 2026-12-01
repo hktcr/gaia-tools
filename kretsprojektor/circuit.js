@@ -116,7 +116,7 @@
   function branchRows(large,mixed){
     const width=large?1720:1320, left=mixed?370:205,right=width-87, top=174,gap=large?128:136;
     const counts=large?[1,2,3,4,5,3,2]:[1,2,3,2], yy=counts.map((_,j)=>top+j*gap), last=yy.at(-1), bottom=last+112;
-    const p=[65,230],n=[65,405], edges=[],meters=[],joins=[],flows=[];let lampNo=0;
+    const p=[65,315],n=[65,417], edges=[],meters=[],joins=[],flows=[];let lampNo=0;
     const common=mixed?[box('LG',(65+left)/2,92,1,'lamp')]:[];
     edges.push(wire(p,[65,92],'total'),...line([65,92],[left,92],common,'total'),wire([left,92],[left,top],'total'));
     const branches=counts.map((count,j)=>{
