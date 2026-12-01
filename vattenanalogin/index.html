@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Interaktiv vattenanalogi för spänning, ström och resistans i en parallellkoppling."><title>Två slangar, samma nivåskillnad · Vattenanalogin</title>
 <style>
-:root{color-scheme:light;--ink:#1b3039;--muted:#466171;--line:#d1e0e4;--teal:#08697d;--water:#bde9f4;font-family:system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:#f4f8f8;color:var(--ink)}main{max-width:1110px;margin:auto;padding:clamp(14px,3vw,32px)}header{margin-bottom:14px}h1{margin:.25rem 0;font-size:clamp(1.65rem,4vw,2.85rem);line-height:1.08;letter-spacing:-.04em}.over{font-size:.75rem;letter-spacing:.13em;text-transform:uppercase;color:var(--teal);font-weight:800;margin:0}.intro{margin:.48rem 0;color:var(--muted)}.play{background:white;border:1px solid var(--line);border-radius:14px;overflow:auto;padding:12px}#demo:fullscreen{max-width:none;background:white;overflow:auto;padding:12px}#demo:fullscreen svg{max-height:65vh}.controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}button{font:inherit;font-size:.87rem;font-weight:650;min-height:40px;padding:.46rem .65rem;border-radius:7px;border:1px solid #91adb8;background:white;color:var(--ink);cursor:pointer}button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:white}button:focus-visible,svg [role=button]:focus-visible .ring{outline:3px solid #bc6701;outline-offset:2px}svg{display:block;width:100%;margin:4px auto;color:var(--ink)}svg text{fill:var(--ink);font-weight:650;dominant-baseline:middle}.tank{fill:none;stroke:#26424d;stroke-width:4;stroke-linecap:round}.surface{stroke:#087c9a;stroke-width:2}.hose{stroke:#a9c9d2;fill:none;stroke-linecap:round}.flow{stroke:#fff;stroke-width:5;stroke-dasharray:2 21;stroke-linecap:round;fill:none;animation:move var(--speed) linear infinite}.flow[hidden],.readings[hidden]{display:none}@keyframes move{to{stroke-dashoffset:-46}}@media(prefers-reduced-motion:reduce){.flow{animation:none}}[role=button]{cursor:pointer;outline:none}.ring{fill:white;stroke:#26424d;stroke-width:3}.lever{stroke:#096b73;stroke-width:5;stroke-linecap:round}.closed .lever{stroke:#9d371b}.readings{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.readings>div{background:#eef7f8;border-radius:7px;padding:6px 9px;color:var(--muted);font-size:.78rem}.readings strong{display:block;color:var(--ink);font-size:clamp(1rem,3vw,1.5rem)}#live{font-weight:650;margin:10px 0 0;min-height:1.6em}.teach{line-height:1.5;font-size:.94rem;margin-top:14px}.keys{display:flex;gap:8px;flex-wrap:wrap}.keys span{background:#e5f1f3;padding:4px 8px;border-radius:6px}a{color:#075e74}summary{cursor:pointer;font-weight:700}@media(max-width:500px){#demo:fullscreen svg{max-height:none}.intro{font-size:.9rem}.play{padding:8px}}
+:root{color-scheme:light;--ink:#1b3039;--muted:#466171;--line:#d1e0e4;--teal:#08697d;--water:#bde9f4;font-family:system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:#f4f8f8;color:var(--ink)}main{max-width:1110px;margin:auto;padding:clamp(14px,3vw,32px)}header{margin-bottom:14px}h1{margin:.25rem 0;font-size:clamp(1.65rem,4vw,2.85rem);line-height:1.08;letter-spacing:-.04em}.over{font-size:.75rem;letter-spacing:.13em;text-transform:uppercase;color:var(--teal);font-weight:800;margin:0}.intro{margin:.48rem 0;color:var(--muted)}.play{background:white;border:1px solid var(--line);border-radius:14px;overflow:auto;padding:12px}#demo:fullscreen{max-width:none;background:white;overflow:auto;padding:12px}#demo:fullscreen svg{max-height:65vh}.controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}button{font:inherit;font-size:.87rem;font-weight:650;min-height:40px;padding:.46rem .65rem;border-radius:7px;border:1px solid #91adb8;background:white;color:var(--ink);cursor:pointer}button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:white}button:focus-visible,svg [role=button]:focus-visible .ring{outline:3px solid #bc6701;outline-offset:2px}svg{display:block;width:100%;margin:4px auto;color:var(--ink)}svg text{fill:var(--ink);font-weight:650;dominant-baseline:middle}.tank{fill:none;stroke:#26424d;stroke-width:4;stroke-linecap:round}.surface{stroke:#087c9a;stroke-width:2}.hose{stroke:#a9c9d2;fill:none;stroke-linecap:round}.flow{stroke:#077c91;stroke-width:4;stroke-dasharray:var(--dashes);stroke-linecap:round;fill:none;animation:move var(--speed) linear infinite}.flow[hidden],.readings[hidden]{display:none}@keyframes move{to{stroke-dashoffset:-48}}@media(prefers-reduced-motion:reduce){.flow{animation:none}}[role=button]{cursor:pointer;outline:none}.ring{fill:white;stroke:#26424d;stroke-width:3}.lever{stroke:#096b73;stroke-width:5;stroke-linecap:round}.closed .lever{stroke:#9d371b}.readings{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.readings>div{background:#eef7f8;border-radius:7px;padding:6px 9px;color:var(--muted);font-size:.78rem}.readings strong{display:block;color:var(--ink);font-size:clamp(1rem,3vw,1.5rem)}#live{font-weight:650;margin:10px 0 0;min-height:1.6em}.teach{line-height:1.5;font-size:.94rem;margin-top:14px}.keys{display:flex;gap:8px;flex-wrap:wrap}.keys span{background:#e5f1f3;padding:4px 8px;border-radius:6px}a{color:#075e74}summary{cursor:pointer;font-weight:700}@media(max-width:500px){#demo:fullscreen svg{max-height:none}.intro{font-size:.9rem}.play{padding:8px}}
 </style></head><body><main>
 <header><p class="over">Ellära · interaktiv demonstration</p><h1>Två slangar, samma nivåskillnad</h1><p class="intro">Vattnet kan flöda genom båda slangarna. Vad händer i den breda om den smala stängs?</p></header>
 <section class="play" id="demo" aria-label="Två tankar och två vattenkranar">
@@ -9,15 +9,15 @@
 <button id="pump" aria-pressed="true">Pump på</button><button id="a" aria-pressed="true">A: öppen</button><button id="b" aria-pressed="true">B: öppen</button><button id="read" aria-pressed="true">Visa flöden</button><button id="reset">Återställ</button><button id="full">Helskärm</button>
 </div>
 <svg viewBox="0 0 840 385" aria-label="Två öppna tankar förbundna med en bred och en smal vattenfylld slang">
-<path d="M123 368H716" stroke="#92a8b0" stroke-dasharray="5 5"/><text x="419" y="368" text-anchor="middle" font-size="17" id="return">Pumpen återför vatten till vänster tank</text>
+<path d="M123 368H716" stroke="#92a8b0" stroke-dasharray="5 5"/><text x="419" y="368" text-anchor="middle" font-size="17" id="return">Pumpen återför lika mycket vatten som rinner åt höger</text>
 <rect id="ha" x="39" y="99" width="137" height="248" fill="#bde9f4"/><rect id="hb" x="664" y="167" width="137" height="180" fill="#bde9f4"/>
 <path class="tank" d="M38 60V348H177V60 M663 60V348H802V60"/>
 <text x="108" y="27" text-anchor="middle" font-size="20">Vänster tank</text><text x="732" y="27" text-anchor="middle" font-size="20">Höger tank</text>
 <path id="sa" d="M39 99H176" class="surface"/><path id="sb" d="M664 167H801" class="surface"/>
-<g id="head"><path d="M190 99H420V167H650 M411 99H429M411 167H429" fill="none" stroke="#167c92" stroke-width="2" stroke-dasharray="5 4"/><text x="435" y="132" font-size="19">Nivåskillnad</text></g>
+<g id="head"><path d="M190 99H420V167H650 M411 99H429M411 167H429" fill="none" stroke="#167c92" stroke-width="2" stroke-dasharray="5 4"/><text x="435" y="132" font-size="19">Nivåskillnad</text><text x="435" y="153" font-size="15">samma för båda slangarna</text></g>
 <text id="equal" x="420" y="156" text-anchor="middle" font-size="21" hidden>Samma nivå efter utjämning</text>
 <path class="hose" d="M176 242H664" stroke-width="24"/><path class="hose" d="M176 307H664" stroke-width="14"/>
-<path id="fa" class="flow" d="M177 242H663" style="--speed:.75s"/><path id="fb" class="flow" d="M177 307H663" style="--speed:1.5s"/>
+<path id="fa" class="flow" d="M177 242H663" style="--speed:1.2s;--dashes:3 9"/><path id="fb" class="flow" d="M177 307H663" style="--speed:1.2s;--dashes:3 21"/>
 <text x="192" y="209" font-size="19">A · bred slang</text><text x="192" y="282" font-size="19">B · smal slang</text>
 <g id="va" role="button" tabindex="0" aria-label="Stäng kran A" aria-pressed="true" transform="translate(430 242)"><rect x="-27" y="-27" width="54" height="54" fill="transparent"/><circle class="ring" r="17"/><path class="lever" d="M-10 0H10"/></g>
 <g id="vb" role="button" tabindex="0" aria-label="Stäng kran B" aria-pressed="true" transform="translate(430 307)"><rect x="-27" y="-27" width="54" height="54" fill="transparent"/><circle class="ring" r="17"/><path class="lever" d="M-10 0H10"/></g>
@@ -26,16 +26,21 @@
 <div class="readings" id="meter"><div>Bred slang A<strong id="qa">4</strong></div><div>Smal slang B<strong id="qb">2</strong></div><div>Totalt<strong id="qt">6</strong></div></div>
 <p id="live" aria-live="polite"></p>
 </section>
-<section class="teach"><div class="keys"><span>Nivåskillnad ↔ spänning</span><span>Flöde ↔ ström</span><span>Slangens flödesmotstånd ↔ resistans</span></div>
-<p><strong>Prova:</strong> Stäng B. A visar fortfarande 4, medan totalen går från 6 till 4. Öppna B, stäng A och gör samma jämförelse. Slå sedan av pumpen.</p>
-<details><summary>Vad modellen visar och inte visar</summary><p>Båda slangarnas ändar öppnar under vattenytorna. Vid slangarnas egna höjder är tryckskillnaden mellan tankarna densamma, eftersom den beror på vattenytornas nivåskillnad. En ideal pump håller nivåskillnaden så länge den är på. Av visar slutläget med lika nivåer efter utjämning, inte hur snabbt nivåerna ändras. I en verklig uppställning med alla kranar stängda kan nivåskillnaden finnas kvar om tankarna är helt avskilda.</p><p>Flödena visas i relativa modellenheter, inte liter per sekund. Vi väljer dubbel ledningsförmåga för A, inte någon bestämd relation mellan slangdiameter och flöde. Vattenanalogen visar sambandet i en enkel parallellkrets, inte hur elektroner rör sig i detalj.</p></details>
+<section class="teach"><div class="keys"><span>Nivåskillnad ↔ spänning</span><span>Vattenvolym per sekund ↔ laddning per sekund</span><span>Slangens flödesmotstånd ↔ resistans</span></div>
+<p><strong>Prova:</strong> Stäng B. A visar fortfarande 4, medan totalen går från 6 till 4. Stäng sedan båda medan pumpen är på: nivåskillnaden finns kvar trots att flödet är noll. Det motsvarar att mäta spänning utan att kretsen leder ström.</p>
+<details><summary>Vad modellen visar och inte visar</summary><p>Båda ändarna på varje slang ligger under vattenytorna och på samma höjd som varandra. Trycket är större djupare ner, men <strong>tryckskillnaden mellan slangens ändar</strong> beror bara på vattenytornas nivåskillnad: Δp = ρgΔh. Därför får båda slangarna samma drivande tryckskillnad trots att de sitter på olika höjder. Pumpen återför det vatten som rinner till höger och håller nivåskillnaden konstant, som en ideal spänningskälla håller spänningen.</p><p>Om pumpen stängs av spärras returvägen i modellen. Med en öppen slang visas läget <strong>efter</strong> att nivåerna jämnats ut; förloppet däremellan visas inte. Med båda kranarna stängda kan ingen utjämning ske. Pumpknappen slutar upprätthålla nivåskillnaden. Kranarna, inte pumpknappen, motsvarar brytarna i grenarna.</p><p>Siffrorna är relativa volymflöden, inte liter per sekund. Fler rörliga markeringar betyder större flöde; deras hastighet visar inte hur fort vattnet rör sig. A har dubbla ledningsförmågan i modellen. Den ritade slangbredden är schematisk och anger inte hur en verklig slangs flöde varierar med dess diameter.</p><p>Källor: <a href="https://openstax.org/books/university-physics-volume-1/pages/14-1-fluids-density-and-pressure">OpenStax om vätsketryck</a> och <a href="https://openstax.org/books/university-physics-volume-2/pages/10-2-resistors-in-series-and-parallel">OpenStax om parallella resistorer</a>.</p></details>
 <p><a href="../kretsprojektor/">Jämför med Kretsprojektorn</a></p></section>
 </main><script>
 'use strict';
-const by=id=>document.getElementById(id), initial={pump:true,a:true,b:true,read:true}, s={...initial};
-function model(pump,a,b){const qA=pump&&a?4:0,qB=pump&&b?2:0;return [qA,qB,qA+qB];}
+const by=id=>document.getElementById(id), initial={pump:true,a:true,b:true,read:true,head:1}, s={...initial};
+function settle(){
+ if(s.pump)s.head=1;
+ else if(s.a||s.b)s.head=0;
+}
+function model(head,a,b){const qA=a?4*head:0,qB=b?2*head:0;return [qA,qB,qA+qB];}
 function paint(){
- const [qa,qb,qt]=model(s.pump,s.a,s.b);
+ settle();
+ const [qa,qb,qt]=model(s.head,s.a,s.b);
  for(const [key,value] of Object.entries({qa,qb,qt}))by(key).textContent=value;
  for(const [id,value] of Object.entries({a:qa,b:qb})){
   by('f'+id).style.display=value?'':'none';by('arrow'+id).style.display=value?'':'none';
@@ -46,13 +51,13 @@ function paint(){
  }
  by('pump').textContent=s.pump?'Pump på':'Pump av';by('pump').setAttribute('aria-pressed',String(s.pump));
  by('read').setAttribute('aria-pressed',String(s.read));by('meter').hidden=!s.read;
- by('head').style.display=s.pump?'':'none';by('equal').style.display=s.pump?'none':'';
- const l=s.pump?99:133,r=s.pump?167:133;
+ by('head').style.display=s.head?'':'none';by('equal').style.display=s.head?'none':'';
+ const l=s.head?99:133,r=s.head?167:133;
  for(const [id,x,y] of [['a',39,l],['b',664,r]]){
   by('h'+id).setAttribute('y',y);by('h'+id).setAttribute('height',347-y);by('s'+id).setAttribute('d','M'+x+' '+y+'h137');
  }
- by('return').textContent=!s.pump?'Pump av · jämviktsläge':qt?'Pumpen återför vatten till vänster tank':'Pumpen håller nivåskillnaden · inget flöde';
- by('live').textContent=!s.pump?'Ingen nivåskillnad i modellens slutläge. Inget flöde.':!qt?'Båda kranarna är stängda. Nivåskillnaden finns kvar.':s.a&&s.b?'Samma nivåskillnad över båda slangarna, olika flöden.':'Den öppna slangen har samma flöde som förut. Bara totalflödet minskar.';
+ by('return').textContent=!s.pump?'Pump av · returvägen stängd':qt?'Pumpen återför lika mycket vatten som rinner åt höger':'Pumpen håller nivåskillnaden · inget flöde';
+ by('live').textContent=!s.head?'Samma vattennivå. Inget flöde.':!qt?'Nivåskillnad finns kvar, men båda kranarna är stängda. Inget flöde.':s.a&&s.b?'Samma nivåskillnad över båda slangarna, olika flöden.':'Flödet i den öppna slangen är oförändrat. Totalflödet är lägre än med båda öppna.';
 }
 function toggle(k){s[k]=!s[k];paint();}
 for(const k of ['pump','a','b','read'])by(k).onclick=()=>toggle(k);
