@@ -15,3 +15,8 @@ button.w[aria-pressed=true]{background:#734610;border-color:#734610}
 .project-level{max-width:calc(100% - 124px)}
 @media(max-width:650px){#stage:fullscreen,#stage.full-fallback{padding-top:86px}.project-level button{min-height:36px;font-size:.75rem;padding:.36rem .45rem}}
 @media(max-width:420px){.project-level{max-width:calc(100% - 16px)}.project-tools{top:44px}}
+
+@media(max-width:650px){#stage:fullscreen,#stage.full-fallback{padding-top:97px}}
+@media(max-width:420px){.project-tools{top:49px}.project-level button{padding:.31rem .37rem;font-size:.70rem}}
+.project-level{pointer-events:none}.project-level button{pointer-events:auto}
+@media(max-width:420px){.project-tools{top:80px}#stage:fullscreen,#stage.full-fallback{padding-top:130px}}

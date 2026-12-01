@@ -116,3 +116,65 @@ test('very large parallel exposes bright, weak and off on one common scale',()=>
   const m=levels.huge.mix,a=solve(m,{bypass:true}),b=solve(m,{bypass:true,open:{S1:true}});
   assert.ok(a.data.LG.P>b.data.LG.P&&a.data.L2.P<b.data.L2.P,'serie-lampan tappar effekt, annan gren ökar');
 });
+
+test('bridge demo matches independent reduction, including feed from below',()=>{
+ const {levels}=require('./circuit.js'),c=levels.brutal.mix, o=c.defaultOpen;
+ assert.equal(Object.keys(o).length,12);
+ assert.equal(c.edges.filter(e=>e.kind==='lamp').length,40);
+ assert.equal(c.edges.filter(e=>e.kind==='switch').length,17);
+ const regular=solve(c,{open:o,flow:true});
+ // Four strings whose resistances are 96, 96, 112 and 96 ohm.
+ near(regular.total,3*12/96+12/112,'four strings');
+ near(regular.data.LA8.P,.1875,'single 96 ohm string');
+ near(solve(c,{open:{...o,B11:false},flow:true}).data.LB11.I,0,'equal bridge-node potentials');
+ const demo=solve(c,{open:{...o,B11:false,SA:true},flow:true});
+ // Row B: two lamps before the junction, then 72 ohm in parallel with
+ // a 12 ohm bridge lamp plus six 12 ohm lamps from row A.
+ const tail=1/(1/72+1/84), feed=12/(24+tail), bridge=feed*tail/84;
+ near(demo.total,feed+12/112+12/96,'total with bridge');
+ near(demo.data.LA1.I,0,'left end of broken row');
+ near(demo.data.LA3.I,bridge,'right end remains on');
+ near(demo.data.LB11.I,-bridge,'negative means upward');
+ const lead=c.edges.find(e=>e.kind==='wire'&&e.a[0]===672&&e.a[1]===146&&e.b[1]===173);
+ near(demo.wireFlow(lead),-bridge,'upward KCL in conductor');
+});
+test('bridge grid preserves KCL, KVL, passivity and power in 640 switch/setting samples',()=>{
+ const {levels}=require('./circuit.js'), c=levels.brutal.mix;
+ const switches=c.edges.filter(e=>e.kind==='switch').map(e=>e.id);
+ const encode=p=>p.join(',');
+ let seed=20261201;
+ const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+ for(let k=0;k<640;k++){
+  const open=Object.fromEntries(switches.map((name)=>[name,k===0?false:k===1?true:random()<.46]));
+  const s={open,bypass:k%2===0,on:k%11!==0,warm:k%3===0,adjustable:[4,16,32][k%3],flow:true};
+  const m=solve(c,s), nodeCurrent=new Map(), neighbours=new Map();
+  let totalP=0;
+  for(const e of c.edges){
+   const a=encode(e.a),b=encode(e.b);
+   const short=e.kind==='wire'||e.kind==='switch'&&!s.open[e.id]||isR(e)&&s.bypass;
+   const i=short?m.wireFlow(e):e.kind==='source'?-m.total:m.data[e.id].I;
+   nodeCurrent.set(a,(nodeCurrent.get(a)||0)-i);nodeCurrent.set(b,(nodeCurrent.get(b)||0)+i);
+   if(e.id&&m.data[e.id].U!==null||short){
+    const v=short?0:m.data[e.id].U;
+    if(!neighbours.has(a))neighbours.set(a,[]);if(!neighbours.has(b))neighbours.set(b,[]);
+    neighbours.get(a).push([b,v]);neighbours.get(b).push([a,-v]);
+   }
+   if(e.kind==='lamp'||isR(e)){
+    const d=m.data[e.id];assert.ok(d.P>=0);totalP+=d.P;
+    if(!short)near(d.U,d.I*d.R,e.id+' Ohm');
+    if(!s.on||s.open.SH)near(d.P,0,e.id+' off');
+   }
+  }
+  for(const [node,i] of nodeCurrent)near(i,0,node+' KCL');
+  const seen=new Map();
+  for(const a of neighbours.keys())if(!seen.has(a)){
+   const pending=[a];seen.set(a,0);
+   while(pending.length){
+    const x=pending.pop(),vx=seen.get(x);
+    for(const [b,drop] of neighbours.get(x))if(seen.has(b))near(seen.get(b),vx-drop,b+' KVL');
+    else {seen.set(b,vx-drop);pending.push(b);}
+   }
+  }
+  near(totalP,m.volts*m.total,'energy conservation');
+ }
+});

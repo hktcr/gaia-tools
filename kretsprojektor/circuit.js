@@ -145,11 +145,49 @@
       'Alla '+counts.length+' grenar har samma spänning mellan skenorna. Jämför lampor i olika långa grenar och prova en brytare.';
     return {p,n,edges,meters,joins,size:[width,bottom+86],label:mixed?'Blandad':'Parallell',hint};
   }
+  // Each switchable bridge contains a lamp, so bypass cannot short the supply.
+  function bridgeGrid(){
+    const p=[64,257], n=[64,429], x=Array.from({length:9},(_,i)=>238+217*i), y=[146,399,652,905];
+    const a=x[0],b=x.at(-1), bottom=1022;
+    const edges=[],joins=[],meters=[meter(210,bottom-40,'total','Totalström')],defaultOpen={};
+    const special={'1:4':['R1','fixed'],'2:2':['R2','variable'],'2:6':['R3','ntc'],'3:7':['R4','fixed']};
+    const id=(r,c)=>'L'+String.fromCharCode(65+r)+(c+1);
+    edges.push(wire(p,[64,78]),wire([64,78],[a,78]),wire([a,78],[a,y[0]]));
+    for(let r=0;r<4;r++){
+      const yy=y[r], rowSwitch='S'+String.fromCharCode(65+r);
+      for(let c=0;c<8;c++){
+        const parts=c===0?[box(rowSwitch,x[c]+50,yy,1,'switch')]:[];
+        const [name,kind]=special[r+':'+c]??[id(r,c),'lamp'];
+        parts.push(box(name,x[c]+(c===0?155:108),yy,1,kind));
+        edges.push(...line([x[c],yy],[x[c+1],yy],parts));
+      }
+      meters.push(meter(a-65,yy,id(r,0),'Ström in i rad '+String.fromCharCode(65+r)));
+      joins.push([a,yy],[b,yy]);
+      if(r<3){
+        edges.push(wire([a,yy],[a,y[r+1]]),wire([b,yy],[b,y[r+1]]));
+        [2,4,6,7].forEach((c,j)=>{
+          const xx=x[c], name='B'+(r+1)+(j+1), bulb='L'+name;
+          defaultOpen[name]=true;
+          joins.push([xx,yy],[xx,y[r+1]]);
+          edges.push(...line([xx,yy],[xx,y[r+1]],[
+            sw(name,[xx,yy+27],[xx,yy+103]),lamp(bulb,[xx,yy+121],[xx,yy+211])
+          ]));
+          meters.push(meter(xx+78,yy+207,bulb,'Ström genom brygga '+name.slice(1)));
+        });
+      }
+    }
+    edges.push(wire([b,y.at(-1)],[b,bottom]),
+      ...line([b,bottom],[64,bottom],[box('SH',b-150,bottom,-1,'switch')]),wire([64,bottom],n),supply(p,n));
+    return {p,n,edges,joins,meters,defaultOpen,exactFlow:true,size:[2060,1110],label:'Blandad · bryggnät',
+      hint:'40 lampor. Alla tolv bryggor börjar öppna. Stäng B11 och öppna sedan SA. Kan en del av översta raden fortfarande lysa?'};
+  }
+  const brutal=bridgeGrid();
   const levels={
     simple,
     large:{series,parallel,mix},
     medium:{series:seriesRows(false),parallel:branchRows(false,false),mix:branchRows(false,true)},
-    huge:{series:seriesRows(true),parallel:branchRows(true,false),mix:branchRows(true,true)}
+    huge:{series:seriesRows(true),parallel:branchRows(true,false),mix:branchRows(true,true)},
+    brutal:{mix:brutal}
   };
   function lampGlow(power){
     const reference=E*E/12; // A single 12-ohm lamp directly across the ideal source: 12 W.
@@ -218,8 +256,34 @@
       const v=delta(key(e.a),key(e.b));
       data[e.id]={U:v===null?null:clean(v),I:e.kind==='source'?clean(total):0,P:0,R:0};
     }
+    // The ideal-link graph is a forest in the bridge grid. KCL on each
+    // subtree gives the signed current through its one link to the parent.
+    let wireFlows;
+    if(config.exactFlow&&s.flow){
+      const bonds=new Map(nodes.map(k=>[k,[]])), injections=new Map(nodes.map(k=>[k,0]));
+      function deposit(a,b,i){
+        a=point(a);b=point(b);injections.set(a,injections.get(a)-i);injections.set(b,injections.get(b)+i);
+      }
+      for(const e of config.edges){
+        const a=point(e.a),b=point(e.b);
+        if(short(e)){bonds.get(a).push([b,e,1]);bonds.get(b).push([a,e,-1]);}
+        else if(e.kind==='lamp'||isR(e))deposit(e.a,e.b,data[e.id].I);
+      }
+      deposit(config.n,config.p,total);
+      wireFlows=new Map();const seen=new Set();
+      function traverse(k,back){
+        seen.add(k);let net=injections.get(k);
+        for(const [n,e,direction] of bonds.get(k)){
+          if(e===back)continue;
+          if(seen.has(n))throw Error('Tvetydig ström i idealledarslinga.');
+          const child=traverse(n,e);net+=child;wireFlows.set(e,clean(-child*direction));
+        }
+        return net;
+      }
+      for(const k of nodes)if(!seen.has(k))traverse(k,null);
+    }
     const flow=f=>f==='total'?clean(total):Array.isArray(f)?clean(f.reduce((x,k)=>x+(data[k]?.I??0),0)):data[f]?.I??0;
-    return {data,total:clean(total),volts,flow};
+    return {data,total:clean(total),volts,flow,wireFlow:e=>wireFlows?.get(e)??flow(e.flow)};
   }
   return {configs,simple,levels,isR,solve,lampGlow};
 });

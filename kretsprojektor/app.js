@@ -29,7 +29,7 @@
         const d=47;p1=[x-size,y];p2=[x+size,y];cap=[x,y+d];
         meters.append(el('path',{d:`M ${p1[0]} ${y} v ${d} h ${size*2} v ${-d}`,class:'prong'}));
       }else{
-        const d=e.kind==='source'?66:-57;cap=[x+d,y];p1=[x,y-size];p2=[x,y+size];
+        const d=e.kind==='source'?66:s.level==='brutal'?48:-57;cap=[x+d,y];p1=[x,y-size];p2=[x,y+size];
         meters.append(el('path',{d:`M ${x} ${p1[1]} h ${d} v ${size*2} h ${-d}`,class:'prong'}));
       }
       meters.append(circ(...p1,3,'probe'),circ(...p2,3,'probe'),badge(...cap,'V · '+fmt(m.U,'V'),'V'));
@@ -38,8 +38,8 @@
       const [x0,y0]=e.a,[x1,y1]=e.b,x=(x0+x1)/2,y=(y0+y1)/2,dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy),h=dy===0,d=len/2;
       if (e.kind==='wire'||(isR(e)&&s.bypass)) {
         wires.append(line(x0,y0,x1,y1,'wire'));
-        if(s.flow&&len>=54&&Math.abs(r.flow(e.flow))>1e-8){
-          const rot=Math.atan2(dy,dx)*180/Math.PI+(r.flow(e.flow)<0?180:0);
+        if(s.flow&&len>=54&&Math.abs(r.wireFlow(e))>1e-8){
+          const rot=Math.atan2(dy,dx)*180/Math.PI+(r.wireFlow(e)<0?180:0);
           arrows.append(el('path',{d:'M -10 -7 L 11 0 L -10 7 Z',class:'arrow',transform:`translate(${x} ${y}) rotate(${rot})`}));
         }
         continue;
@@ -80,7 +80,7 @@
       }
       components.append(g);
       let lx=x,ly=y-(e.kind==='lamp'?45:27);
-      if(!h){lx=x+(e.kind==='source'?51:-39);ly=e.kind==='source'?y-39:y-45;}
+      if(!h){lx=x+(e.kind==='source'?51:s.level==='brutal'?-53:-39);ly=e.kind==='source'?y-39:s.level==='brutal'?y:y-45;}
       if(e.kind==='switch'&&s.open[e.id]&&h)ly=y-36;
       if(e.kind==='switch'&&s.open[e.id]&&!h)lx=x-56;
       annotations.append(txt(lx,ly,label,isR(e)?'caption auxcaption':'caption'));
@@ -107,10 +107,10 @@
     $('question').textContent=config.hint;
     $('live').textContent=config.label+'. '+(s.on?'Strömkälla på.':'Strömkälla av.')+' Lampor som lyser: '+(Object.entries(r.data).filter(([id,m])=>id.startsWith('L')&&m.P>1e-10).map(([id])=>id).join(', ')||'inga')+'.';
   }
-  function transformChoice(view){if(s.view!==view){s.view=view;s.open={};diagram();}}
+  function transformChoice(view){if(s.view!==view){if(s.level==='brutal')s.level='huge';s.view=view;s.open={...levels[s.level][view].defaultOpen};diagram();}}
   function change(key){s[key]=!s[key];diagram();}
   function all(){s.amps=s.volts=s.watts=!(s.amps&&s.volts&&s.watts);diagram();}
-  function level(l){if(s.level!==l){s.level=l;s.open={};diagram();}}
+  function level(l){if(s.level!==l){s.level=l;if(l==='brutal')s.view='mix';s.open={...levels[l][s.view].defaultOpen};diagram();}}
   document.querySelectorAll('[data-level]').forEach(b=>b.addEventListener('click',()=>level(b.dataset.level)));
   function flipPart(id){if(id==='B')change('on');else{s.open[id]=!s.open[id];diagram();}}
   svg.addEventListener('click',ev=>{const a=ev.target.closest('[data-action]');if(a)flipPart(a.dataset.action);});
@@ -120,7 +120,7 @@
   for(const [id,key] of Object.entries(ids))$(id).addEventListener('click',()=>change(key));
   $('allMeters').addEventListener('click',all);
   $('adjustable').addEventListener('input',ev=>{s.adjustable=+ev.target.value;diagram();});
-  $('reset').addEventListener('click',()=>{Object.assign(s,{on:true,bypass:false,amps:false,volts:false,watts:false,flow:false,warm:false,adjustable:16,open:{}});$('adjustable').value='16';diagram();});
+  $('reset').addEventListener('click',()=>{Object.assign(s,{on:true,bypass:false,amps:false,volts:false,watts:false,flow:false,warm:false,adjustable:16,open:{...levels[s.level][s.view].defaultOpen}});$('adjustable').value='16';diagram();});
   let previousFocus=null;
   function inPresentation(){return document.fullscreenElement===stage||stage.classList.contains('full-fallback');}
   function showPanel(open){panel.hidden=!open;menu.setAttribute('aria-expanded',String(open));}
