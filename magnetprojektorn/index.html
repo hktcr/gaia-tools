@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="magnet-release" content="fyll-pa-jarnfilspan-r10"><title>Magnetprojektorn · Fritt magnetlabb</title>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="magnet-release" content="tatare-symmetriska-falt-r11"><title>Magnetprojektorn · Fritt magnetlabb</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#142133;background:#fff;font:18px/1.35 system-ui,sans-serif}
 #projector{background:white;min-height:100vh;min-height:100dvh;height:100dvh;display:flex;flex-direction:column}
@@ -18,7 +18,7 @@ figure{margin:0;flex:1;min-height:110px;display:grid;place-items:center;overflow
 <main id="projector"><header>
 <h1>Magnetprojektorn</h1>
 <div class="levels" role="group" aria-label="Välj moment"><button data-mode="4">Fritt labb</button><button data-mode="1">1 · Järnfilspån</button><button data-mode="2">2 · Kompass</button><button data-mode="3">3 · Två magneter</button></div>
-<div class="options" role="group" aria-label="Visningsinställningar"><button id="filings">Järnfilspån</button><span id="filingsControl" role="group" aria-label="Mängd järnfilspån" hidden><button id="lessFilings" aria-label="Minska mängden järnfilspån" title="Minska mängden järnfilspån">−</button><output id="filingsLevel" aria-label="Mängd järnfilspån">2/10</output><button id="moreFilings" aria-label="Fyll på med järnfilspån" title="Fyll på med järnfilspån">+ Fyll på</button></span><button id="compasses">Små kompasser</button><label id="gridControl" hidden>Antal <input type="number" id="gridCount" min="1" max="3000" step="1" value="60" inputmode="numeric" aria-label="Antal små kompasser"></label><button id="lines">Fältlinjer</button><label id="lineControl" hidden title="Ändrar bara hur tätt linjerna ritas, inte magnetfältets styrka.">Linjetäthet <input id="lineDensity" type="range" min="2" max="16" step="1" value="8" aria-label="Linjetäthet"><output id="lineDensityValue" for="lineDensity" aria-hidden="true">8</output></label><button id="arrows" aria-label="Pilar på fältlinjerna">Pilar på linjerna</button><button id="probe">Flyttbar kompass</button><button id="flip">Vänd magneten</button></div>
+<div class="options" role="group" aria-label="Visningsinställningar"><button id="filings">Järnfilspån</button><span id="filingsControl" role="group" aria-label="Mängd järnfilspån" hidden><button id="lessFilings" aria-label="Minska mängden järnfilspån" title="Minska mängden järnfilspån">−</button><output id="filingsLevel" aria-label="Mängd järnfilspån">2/24</output><button id="moreFilings" aria-label="Fyll på med järnfilspån" title="Fyll på med järnfilspån">+ Fyll på</button></span><button id="compasses">Små kompasser</button><label id="gridControl" hidden>Antal <input type="number" id="gridCount" min="1" max="3000" step="1" value="60" inputmode="numeric" aria-label="Antal små kompasser"></label><button id="lines">Fältlinjer</button><label id="lineControl" hidden title="Ändrar bara hur tätt linjerna ritas, inte magnetfältets styrka.">Linjetäthet <input id="lineDensity" type="range" min="2" max="40" step="1" value="8" aria-label="Linjetäthet"><output id="lineDensityValue" for="lineDensity" aria-hidden="true">8</output></label><button id="arrows" aria-label="Pilar på fältlinjerna">Pilar på linjerna</button><button id="probe">Flyttbar kompass</button><button id="flip">Vänd magneten</button></div>
 <div id="labControls" role="group" aria-label="Bygg med högst tio stavmagneter" hidden><button id="add">+ Stavmagnet</button><select id="choose" aria-label="Välj stavmagnet"></select><button id="rotate">Rotera 45°</button><button id="remove">Ta bort vald</button></div><button id="reset">Börja om</button><button id="full">Helskärm</button>
 </header><figure><svg id="stage" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" aria-label="Fältmodell. I fria labbet: dra magneterna. Välj magnet och använd piltangenterna här för att flytta den. Klicka på en tom punkt för att placera kompassen när den visas." tabindex="0"></svg></figure>
 </main>
@@ -28,7 +28,7 @@ const by=id=>document.getElementById(id);
 const stage=by('stage'), proj=by('projector');
 const state={mode:4,flip:false,filings:false,filingsLevel:2,compasses:false,count:60,lineDensity:8,lines:false,arrows:false,probe:false,x:480,y:138};
 let magnets=[], selected=0, seq=0, drag=null;
-const W=960,H=470;
+const W=960,H=470, MAX_FILINGS=24,MAX_LINES=40;
 let box={x:0,y:0,w:W,h:H};
 function fit(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
  const r=w/h,lab=state.mode===4;const vw=lab?Math.max(W,H*r):W,vh=lab?Math.max(H,W/r):H;
@@ -128,43 +128,91 @@ function lineFractions(count){
 }
 function poleLines(bs){
  const lines=[], fractions=lineFractions(state.lineDensity);
- const proximity=Math.min(.19,1.52/state.lineDensity);
+ const proximity=Math.min(.19,1.52/state.lineDensity), cell=8, cols=new Map();
+ const bin=(x,y)=>Math.floor(x/cell)+','+Math.floor(y/cell);
+ const remember=(points)=>{
+  for(const p of points){const k=bin(...p), found=cols.get(k);if(found)found.push(p);else cols.set(k,[p]);}
+ };
+ const covered=(x,y,r2)=>{
+  const i=Math.floor(x/cell),j=Math.floor(y/cell);
+  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){
+   if(cols.get(a+','+b)?.some(([X,Y])=>(x-X)**2+(y-Y)**2<r2))return true;
+  }
+  return false;
+ };
  // Så även från S, bakåt mot fältet, så att linjer som kommer in från
  // en annan stav eller utanför bildrutan inte försvinner ur illustrationen.
  for(const sign of [1,-1])for(const b of bs){
   const c=Math.cos(b.a),s=Math.sin(b.a),side=-b.s*sign, dedup=(b.h*proximity)**2;
-  for(const fraction of fractions){
+  for(const [family,fraction] of fractions.entries()){
    const v=b.h*fraction,u=(b.w+.45)*side;
    const x=b.x+u*c-v*s,y=b.y+u*s+v*c;
    const a=unitAt(x,y,bs);
    if(!a||sign*(a[0]*c+a[1]*s)*side<=0)continue;
-   if(sign<0&&lines.some(l=>l.points.some(([xx,yy])=>(x-xx)**2+(y-yy)**2<dedup)))continue;
+   if(sign<0&&covered(x,y,dedup))continue;
    let points=traceLine(x,y,bs,sign);
    if(points.length<4)continue;
    points.unshift([x-.45*side*c,y-.45*side*s]);
    if(sign<0)points=points.reverse();
-   lines.push({points,sign});
+   lines.push({points,sign,family,fraction});remember(points);
   }
  }
  return lines;
 }
+function pointAlong(points,d){
+ for(let i=1;i<points.length;i++){
+  const [x,y]=points[i-1],[X,Y]=points[i],step=Math.hypot(X-x,Y-y);
+  if(d<=step && step>0)return [x+(X-x)*d/step,y+(Y-y)*d/step];
+  d-=step;
+ }
+ return null;
+}
+let tracedCache={key:null,paths:[]};
 function drawLines(bs,content){
- let lines='',arrows='';
- const traced=poleLines(bs);
- for(const {points} of traced){
+ let lines='',arrows='',arrowCount=0;
+ const density=state.lineDensity,key=JSON.stringify([bs,box,density]);
+ if(tracedCache.key!==key)tracedCache={key,paths:poleLines(bs)};
+ const traced=tracedCache.paths;
+ const arrowAt=(point)=>{
+  if(!point)return;
+  const [x,y]=point,[u,v]=unitAt(x,y,bs)??[0,0];
+  if(!u&&!v)return;
+  const length=density>16?4.3:5.5,width=length*.63;
+  const tx=x+length*u,ty=y+length*v,bx=x-length*u,by=y-length*v;
+  arrows+='M'+fixed(bx-width*v)+' '+fixed(by+width*u)+'L'+fixed(tx)+' '+fixed(ty)+'L'+fixed(bx+width*v)+' '+fixed(by-width*u)+' ';
+  arrowCount++;
+ };
+ // Visa pilar på ett symmetriskt urval av linjefamiljer; glesare än linjer vid hög täthet.
+ const count=Math.min(4,Math.floor(density/2));
+ const families=new Set();
+ for(let j=0;j<count;j++){
+  const i=Math.floor(j*density/(2*count));
+  families.add(i); families.add(density-1-i);
+ }
+ for(const {points,family} of traced){
   lines+='M'+points.map(([x,y])=>fixed(x)+' '+fixed(y)).join('L')+' ';
-  if(!state.arrows)continue;
-  const indices=new Set([Math.min(7,Math.floor(points.length/2)),Math.max(1,points.length-8)]);
-  for(let i=35;i<points.length-18;i+=48)indices.add(i);
-  for(const i of indices){
-   const [x,y]=points[i], [u,v]=unitAt(x,y,bs)??[0,0];
-   if(!u&&!v)continue;
-   const tx=x+6*u,ty=y+6*v,bx=x-6*u,by=y-6*v;
-   arrows+='M'+fixed(bx-4*v)+' '+fixed(by+4*u)+'L'+fixed(tx)+' '+fixed(ty)+'L'+fixed(bx+4*v)+' '+fixed(by-4*u)+' ';
+  if(!state.arrows||bs.length===1||!families.has(family))continue;
+  const length=points.slice(1).reduce((sum,[x,y],i)=>sum+Math.hypot(x-points[i][0],y-points[i][1]),0);
+  if(length<26)continue;
+  const n=length<76?1:Math.min(4,2+Math.floor(length/220));
+  for(let j=0;j<n;j++)arrowAt(pointAlong(points,length*(j+1)/(n+1)));
+ }
+ // För en ensam stav: samma båglängd från båda polytorna och matchade startpunkter.
+ // Beräkna riktningen lokalt på båda sidor, så att båda fortfarande pekar längs fältet.
+ if(state.arrows&&bs.length===1){
+  const b=bs[0],c=Math.cos(b.a),s=Math.sin(b.a);
+  for(const [i,f] of lineFractions(density).entries()){
+   if(!families.has(i))continue;
+   for(const sign of [1,-1]){
+    const side=-b.s*sign,u=(b.w+.45)*side,v=b.h*f;
+    const x=b.x+u*c-v*s,y=b.y+u*s+v*c,dir=unitAt(x,y,bs);
+    if(!dir||sign*(dir[0]*c+dir[1]*s)*side<=0)continue;
+    arrowAt(pointAlong(traceLine(x,y,bs,sign),34));
+   }
   }
  }
- content.push('<path data-layer="lines" data-line-count="'+traced.length+'" d="'+lines+'" stroke="#2e6796" stroke-opacity=".75" stroke-width="1.65" fill="none" pointer-events="none"/>');
- if(state.arrows)content.push('<path data-layer="arrows" d="'+arrows+'" stroke="#10426e" stroke-width="2.1" stroke-linecap="round" fill="none" pointer-events="none"/>');
+ content.push('<path data-layer="lines" data-line-count="'+traced.length+'" d="'+lines+'" stroke="#2e6796" stroke-opacity=".75" stroke-width="'+(density>16?'1.05':'1.65')+'" fill="none" pointer-events="none"/>');
+ if(state.arrows)content.push('<path data-layer="arrows" data-arrow-count="'+arrowCount+'" d="'+arrows+'" stroke="#10426e" stroke-width="'+(density>16?'1.55':'2.1')+'" stroke-linecap="round" fill="none" pointer-events="none"/>');
 }
 function draw(){
  const bs=bars(), content=[];
@@ -172,7 +220,7 @@ function draw(){
  const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  if(state.filings&&state.filingsLevel>0){
  let d='', grainCount=0;
- const amount=state.filingsLevel/10, step=Math.max(8,Math.ceil(Math.sqrt(box.w*box.h/10000)));
+ const amount=state.filingsLevel/MAX_FILINGS, step=Math.max(5,Math.ceil(Math.sqrt(box.w*box.h/24000)));
  const dy=state.mode===4?box.y:0,dx=state.mode===4?box.x:0,mx=state.mode===4?box.x+box.w:W,my=state.mode===4?box.y+box.h:H;
  for(let y=state.mode===4?Math.ceil(dy/step)*step:16;y<(state.mode===4?my:454);y+=step) for(let x=state.mode===4?Math.ceil(dx/step)*step:16;x<(state.mode===4?mx:944);x+=step){
   const px=x+(rnd()-.5)*step*.76,py=y+(rnd()-.5)*step*.76, chance=rnd(), baseline=rnd()*Math.PI;
@@ -183,10 +231,10 @@ function draw(){
    const f=n/(n+1.4e-6);
    // Interpolate undirected axes with double angles: reversing B leaves filings unchanged.
    const angle=Math.atan2(f*Math.sin(2*theta)+(1-f)*Math.sin(2*baseline),f*Math.cos(2*theta)+(1-f)*Math.cos(2*baseline))/2;
-   ax=Math.cos(angle);ay=Math.sin(angle);l=1.7+2.2*f;
+   ax=Math.cos(angle);ay=Math.sin(angle);l=1.4+1.9*f;
   }else{
    if(n<1e-10||chance>amount*Math.min(.95,.29+Math.sqrt(n*760)))continue;
-   ax=u/n;ay=v/n;l=3.2+Math.min(1.7,6300*n);
+   ax=u/n;ay=v/n;l=2.5+Math.min(1.4,6300*n);
   }
   grainCount++;
   d+='M'+fixed(px-l*ax)+','+fixed(py-l*ay)+'L'+fixed(px+l*ax)+','+fixed(py+l*ay);
@@ -211,10 +259,10 @@ function draw(){
  by('arrows').disabled=!state.lines;by('gridControl').hidden=!state.compasses;
  by('lineControl').hidden=!state.lines;
  by('filingsControl').hidden=!state.filings;
- const amountLabel=state.filingsLevel+'/10';
+ const amountLabel=state.filingsLevel+'/'+MAX_FILINGS;
  if(by('filingsLevel').value!==amountLabel)by('filingsLevel').value=amountLabel;
  by('lessFilings').disabled=state.filingsLevel<=0;
- by('moreFilings').disabled=state.filingsLevel>=10;
+ by('moreFilings').disabled=state.filingsLevel>=MAX_FILINGS;
  if(+by('lineDensity').value!==state.lineDensity)by('lineDensity').value=String(state.lineDensity);
  by('lineDensityValue').value=String(state.lineDensity);
  const free=state.mode===4, m=picked();stage.classList.toggle('lab',free);by('labControls').hidden=!free;
@@ -237,8 +285,8 @@ for(const n of ['filings','compasses','lines','arrows','probe'])by(n).onclick=()
  draw();
 };
 function changeFilings(delta){
- state.filingsLevel=clamp(state.filingsLevel+delta,0,10);draw();
- if(delta>0&&state.filingsLevel===10)by('lessFilings').focus();
+ state.filingsLevel=clamp(state.filingsLevel+delta,0,MAX_FILINGS);draw();
+ if(delta>0&&state.filingsLevel===MAX_FILINGS)by('lessFilings').focus();
  if(delta<0&&state.filingsLevel===0)by('moreFilings').focus();
 }
 by('moreFilings').onclick=()=>changeFilings(1);
@@ -247,7 +295,7 @@ by('gridCount').oninput=e=>{if(e.target.value!==''){state.count=clamp(Math.round
 by('gridCount').onchange=e=>{e.target.value=String(state.count);};
 let densityFrame=null;
 by('lineDensity').oninput=e=>{
- state.lineDensity=clamp(Math.round(+e.target.value)||8,2,16);
+ state.lineDensity=clamp(Math.round(+e.target.value)||8,2,MAX_LINES);
  by('lineDensityValue').value=String(state.lineDensity);
  if(densityFrame===null)densityFrame=requestAnimationFrame(()=>{densityFrame=null;draw();});
 };
@@ -274,4 +322,5 @@ if(typeof ResizeObserver==='function')new ResizeObserver(fit).observe(stage);els
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&proj.classList.contains('faux')){proj.classList.remove('faux');label();by('full').focus();}});
 mode(4);
 </script></html>
+
 
