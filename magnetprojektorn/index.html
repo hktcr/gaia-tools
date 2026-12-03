@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="magnet-release" content="kompasslinjer-r4"><title>Magnetprojektorn · Fritt magnetlabb</title>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="magnet-release" content="falt-loop-r5"><title>Magnetprojektorn · Fritt magnetlabb</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#142133;background:#fff;font:18px/1.35 system-ui,sans-serif}
 #projector{background:white;min-height:100vh;min-height:100dvh;height:100dvh;display:flex;flex-direction:column}
@@ -45,9 +45,11 @@ function bars(){const b=(x,s)=>({x,y:235,s,a:0,w:88,h:32});return state.mode===4
 function field(x,y,bs=bars()){
  let bx=0,by=0;
  for(const {x:cx,y:cy,s,a,w} of bs){
- // Mjukt polpar: två virtuella ändpunkter, endast en illustrativ modell utanför stavarna.
+ // Idealiserat yttre fält: två virtuella källpunkter inuti varje stav.
+ // De är en beräkningsmodell, inte fysiska magnetiska laddningar.
+ // Vi visar ett symmetriplan, inte fältstyrka eller linjer inuti materialet.
  const pole=w*.807;for(const [off,q] of [[-pole,s],[pole,-s]]){
-  const dx=x-(cx+off*Math.cos(a)),dy=y-(cy+off*Math.sin(a)),f=q/Math.pow(dx*dx+dy*dy+13*13,1.5);
+  const dx=x-(cx+off*Math.cos(a)),dy=y-(cy+off*Math.sin(a)),f=q/Math.pow(Math.max(1,dx*dx+dy*dy),1.5);
   bx+=dx*f; by+=dy*f;
  }}
  return [bx,by];
@@ -80,36 +82,66 @@ function unitAt(x,y,bs){
  const [xv,yv]=field(x,y,bs),n=Math.hypot(xv,yv);
  return n<2e-8?null:[xv/n,yv/n];
 }
-function traceLine(x,y,bs){
- const points=[],step=5;
- for(let i=0;i<420;i++){
-  if(x<box.x||y<box.y||x>box.x+box.w||y>box.y+box.h||hidden(x,y,1,bs))break;
+function stopAt(ax,ay,bx,by,outside){
+ // Lägg ändpunkten vid magnetytan eller bildkanten, inte ett steg före.
+ for(let k=0;k<12;k++){
+  const x=(ax+bx)/2,y=(ay+by)/2;
+  if(outside(x,y)){bx=x;by=y;}else{ax=x;ay=y;}
+ }
+ return [ax,ay];
+}
+function traceLine(x,y,bs,sign=1){
+ const points=[],step=3.0;
+ const stop=(x,y)=>x<box.x||y<box.y||x>box.x+box.w||y>box.y+box.h||hidden(x,y,0,bs);
+ if(stop(x,y))return points;
+ points.push([x,y]);
+ for(let i=0;i<650;i++){
   const a=unitAt(x,y,bs);if(!a)break;
-  const b=unitAt(x+a[0]*step/2,y+a[1]*step/2,bs);if(!b)break;
-  points.push([x,y]);x+=b[0]*step;y+=b[1]*step;
+  const mx=x+sign*a[0]*step/2,my=y+sign*a[1]*step/2;
+  if(stop(mx,my)){points.push(stopAt(x,y,mx,my,stop));break;}
+  const b=unitAt(mx,my,bs);if(!b)break;
+  const nx=x+sign*b[0]*step,ny=y+sign*b[1]*step;
+  if(stop(nx,ny)){points.push(stopAt(x,y,nx,ny,stop));break;}
+  points.push([nx,ny]);x=nx;y=ny;
  }
  return points;
 }
-function drawLines(bs,content){
- let lines='',arrows='';
- for(const b of bs){
-  const c=Math.cos(b.a),s=Math.sin(b.a),side=-b.s;
-  const spread=[[b.w+3,0],[b.w+3,b.h*.72],[b.w+3,-b.h*.72],[b.w*.76,b.h+3],[b.w*.76,-b.h-3],[b.w*.32,b.h+3],[b.w*.32,-b.h-3]];
-  for(const [offset,v] of spread){
-   const u=offset*side,points=traceLine(b.x+u*c-v*s,b.y+u*s+v*c,bs);
+function poleLines(bs){
+ const lines=[];
+ // Så även från S, bakåt mot fältet, så att linjer som kommer in från
+ // en annan stav eller utanför bildrutan inte försvinner ur illustrationen.
+ for(const sign of [1,-1])for(const b of bs){
+  const c=Math.cos(b.a),s=Math.sin(b.a),side=-b.s*sign;
+  for(const fraction of [-.90,-.65,-.42,-.22,.22,.42,.65,.90]){
+   const v=b.h*fraction,u=(b.w+.45)*side;
+   const x=b.x+u*c-v*s,y=b.y+u*s+v*c;
+   const a=unitAt(x,y,bs);
+   if(!a||sign*(a[0]*c+a[1]*s)*side<=0)continue;
+   if(sign<0&&lines.some(l=>l.points.some(([xx,yy])=>Math.hypot(x-xx,y-yy)<b.h*.19)))continue;
+   let points=traceLine(x,y,bs,sign);
    if(points.length<4)continue;
-   lines+='M'+points.map(([x,y])=>fixed(x)+' '+fixed(y)).join('L')+' ';
-   if(state.arrows){
-    for(let i=points.length<35?Math.floor(points.length/2):16;i<points.length-2;i+=32){
-     const [x,y]=points[i], [u,v]=unitAt(x,y,bs)??[0,0];
-     if(!u&&!v)continue;
-     const tx=x+6*u,ty=y+6*v,bx=x-6*u,by=y-6*v;
-     arrows+='M'+fixed(bx-4*v)+' '+fixed(by+4*u)+'L'+fixed(tx)+' '+fixed(ty)+'L'+fixed(bx+4*v)+' '+fixed(by-4*u)+' ';
-    }
-   }
+   points.unshift([x-.45*side*c,y-.45*side*s]);
+   if(sign<0)points=points.reverse();
+   lines.push({points,sign});
   }
  }
- content.push('<path data-layer="lines" d="'+lines+'" stroke="#2e6796" stroke-opacity=".65" stroke-width="1.65" fill="none" pointer-events="none"/>');
+ return lines;
+}
+function drawLines(bs,content){
+ let lines='',arrows='';
+ for(const {points} of poleLines(bs)){
+  lines+='M'+points.map(([x,y])=>fixed(x)+' '+fixed(y)).join('L')+' ';
+  if(!state.arrows)continue;
+  const indices=new Set([Math.min(7,Math.floor(points.length/2)),Math.max(1,points.length-8)]);
+  for(let i=35;i<points.length-18;i+=48)indices.add(i);
+  for(const i of indices){
+   const [x,y]=points[i], [u,v]=unitAt(x,y,bs)??[0,0];
+   if(!u&&!v)continue;
+   const tx=x+6*u,ty=y+6*v,bx=x-6*u,by=y-6*v;
+   arrows+='M'+fixed(bx-4*v)+' '+fixed(by+4*u)+'L'+fixed(tx)+' '+fixed(ty)+'L'+fixed(bx+4*v)+' '+fixed(by-4*u)+' ';
+  }
+ }
+ content.push('<path data-layer="lines" d="'+lines+'" stroke="#2e6796" stroke-opacity=".75" stroke-width="1.65" fill="none" pointer-events="none"/>');
  if(state.arrows)content.push('<path data-layer="arrows" d="'+arrows+'" stroke="#10426e" stroke-width="2.1" stroke-linecap="round" fill="none" pointer-events="none"/>');
 }
 function draw(){
@@ -165,6 +197,11 @@ function draw(){
  by('question').textContent=prompts[state.mode];
  if(!state.probe&&state.compasses)by('note').textContent='Röd ände visar fältets lokala riktning. En prick betyder för svagt fält i modellen. Platser som täcks av en magnet visas inte.';
  else if(free&&!state.probe)by('note').textContent=state.filings?'Spånen visar hur fältet ligger, inte riktningen. Modellen visar orientering, inte hur spånen flyttar sig eller klumpar ihop sig.':'Dra en magnet eller välj den och använd piltangenter i bilden. Om kompassen visas flyttar Skift + piltangent den.';
+ if(state.lines&&!state.probe){
+  const rule=bs.length===1?'Utanför magneten går fältet från N till S. Vid S går linjerna in i magneten.':'Linjer och kompasser följer magneternas sammanlagda fält.';
+  const note=state.compasses?' Kompassens röda ände visar riktningen.':state.filings?' Spånen visar orientering, inte riktning.':'';
+  by('note').textContent=bs.length?rule+note+' Fältlinjer har inga ändpunkter; den här modellen visar dem bara utanför magneterna och inom bilden.':'Lägg till en stavmagnet för att se fältlinjer.';
+ }
 }
 function mode(n){Object.assign(state,{mode:n,flip:false,filings:false,compasses:false,lines:false,arrows:false,probe:n===2,x:480,y:138});drag=null;draw();fit();}
 function closest(x,y){return [...bars()].reverse().find(m=>contains(m,x,y,8));}
