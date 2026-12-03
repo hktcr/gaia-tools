@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="magnet-release" content="ren-projektoryta-r8"><title>Magnetprojektorn · Fritt magnetlabb</title>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="magnet-release" content="tata-kompasser-r9"><title>Magnetprojektorn · Fritt magnetlabb</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#142133;background:#fff;font:18px/1.35 system-ui,sans-serif}
 #projector{background:white;min-height:100vh;min-height:100dvh;height:100dvh;display:flex;flex-direction:column}
@@ -9,7 +9,7 @@ h1{font-size:clamp(17px,2vw,26px);margin:0 12px 0 0}.levels,.options{display:fle
 button{color:#152638;background:white;border:1px solid #8295a7;border-radius:6px;padding:.42rem .65rem;font:600 clamp(12px,1.35vw,16px) system-ui;min-height:36px;cursor:pointer}
 button[aria-pressed=true]{color:white;background:#16365a;border-color:#16365a}button:focus-visible,svg:focus-visible{outline:3px solid #175fcc;outline-offset:2px}
 figure{margin:0;flex:1;min-height:110px;display:grid;place-items:center;overflow:hidden}svg{display:block;width:100%;height:100%;min-height:100px;touch-action:manipulation;cursor:crosshair} #labControls{display:flex;gap:5px;flex-wrap:wrap;align-items:center}#labControls[hidden]{display:none}select{font:inherit;max-width:125px;border:1px solid #8295a7;border-radius:6px;padding:.3rem;background:white;color:#142133}#stage.lab{touch-action:none}button:disabled,select:disabled{opacity:.55;cursor:default}
-#gridCount{width:4.7rem;font:inherit;padding:.27rem .22rem;border:1px solid #8295a7;border-radius:6px;color:#142133;background:#fff}#gridControl{display:inline-flex;align-items:center;gap:.35rem;font-size:clamp(12px,1.35vw,16px)}#gridControl[hidden]{display:none}figure{min-width:0}figure>svg{min-width:0}
+#gridCount{width:5rem;font:inherit;padding:.27rem .22rem;border:1px solid #8295a7;border-radius:6px;color:#142133;background:#fff}#gridControl{display:inline-flex;align-items:center;gap:.35rem;font-size:clamp(12px,1.35vw,16px)}#gridControl[hidden]{display:none}figure{min-width:0}figure>svg{min-width:0}
 #lineControl{display:inline-flex;align-items:center;gap:.32rem;padding:.24rem .43rem;min-height:36px;border:1px solid #8295a7;border-radius:6px;color:#152638;font-size:clamp(12px,1.35vw,16px)}#lineControl[hidden]{display:none}#lineDensity{width:clamp(4rem,9vw,7.25rem);margin:0;accent-color:#16365a;cursor:pointer}#lineDensity:focus-visible{outline:3px solid #175fcc;outline-offset:2px}#lineDensityValue{min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
 #reset{margin-left:auto}
 @media(max-width:600px){header{gap:4px;padding:6px}h1{flex-basis:100%}.levels,.options{gap:4px}button{padding:.32rem .42rem}#reset{margin-left:0}}
@@ -17,7 +17,7 @@ figure{margin:0;flex:1;min-height:110px;display:grid;place-items:center;overflow
 <main id="projector"><header>
 <h1>Magnetprojektorn</h1>
 <div class="levels" role="group" aria-label="Välj moment"><button data-mode="4">Fritt labb</button><button data-mode="1">1 · Järnfilspån</button><button data-mode="2">2 · Kompass</button><button data-mode="3">3 · Två magneter</button></div>
-<div class="options" role="group" aria-label="Visningsinställningar"><button id="filings">Järnfilspån</button><button id="compasses">Små kompasser</button><label id="gridControl" hidden>Antal <input type="number" id="gridCount" min="1" max="180" step="1" value="60" inputmode="numeric" aria-label="Antal små kompasser"></label><button id="lines">Fältlinjer</button><label id="lineControl" hidden title="Ändrar bara hur tätt linjerna ritas, inte magnetfältets styrka.">Linjetäthet <input id="lineDensity" type="range" min="2" max="16" step="1" value="8" aria-label="Linjetäthet"><output id="lineDensityValue" for="lineDensity" aria-hidden="true">8</output></label><button id="arrows" aria-label="Pilar på fältlinjerna">Pilar på linjerna</button><button id="probe">Flyttbar kompass</button><button id="flip">Vänd magneten</button></div>
+<div class="options" role="group" aria-label="Visningsinställningar"><button id="filings">Järnfilspån</button><button id="compasses">Små kompasser</button><label id="gridControl" hidden>Antal <input type="number" id="gridCount" min="1" max="3000" step="1" value="60" inputmode="numeric" aria-label="Antal små kompasser"></label><button id="lines">Fältlinjer</button><label id="lineControl" hidden title="Ändrar bara hur tätt linjerna ritas, inte magnetfältets styrka.">Linjetäthet <input id="lineDensity" type="range" min="2" max="16" step="1" value="8" aria-label="Linjetäthet"><output id="lineDensityValue" for="lineDensity" aria-hidden="true">8</output></label><button id="arrows" aria-label="Pilar på fältlinjerna">Pilar på linjerna</button><button id="probe">Flyttbar kompass</button><button id="flip">Vänd magneten</button></div>
 <div id="labControls" role="group" aria-label="Bygg med högst tio stavmagneter" hidden><button id="add">+ Stavmagnet</button><select id="choose" aria-label="Välj stavmagnet"></select><button id="rotate">Rotera 45°</button><button id="remove">Ta bort vald</button></div><button id="reset">Börja om</button><button id="full">Helskärm</button>
 </header><figure><svg id="stage" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" aria-label="Fältmodell. I fria labbet: dra magneterna. Välj magnet och använd piltangenterna här för att flytta den. Klicka på en tom punkt för att placera kompassen när den visas." tabindex="0"></svg></figure>
 </main>
@@ -55,7 +55,7 @@ const fixed=n=>n.toFixed(2);
 function grid(count,area){
  const rows=Math.min(count,Math.max(1,Math.round(Math.sqrt(count*area.h/area.w))));
  const base=Math.floor(count/rows),extra=count%rows,out=[];
- const radius=clamp(Math.min(area.h/rows,area.w/Math.ceil(count/rows))*.17,4.2,9);
+ const radius=clamp(Math.min(area.h/rows,area.w/Math.ceil(count/rows))*.17,1.65,9);
  for(let row=0;row<rows;row++){
   const n=base+(Math.floor((row+1)*extra/rows)>Math.floor(row*extra/rows)?1:0);
   for(let col=0;col<n;col++)out.push([area.x+area.w*(col+.5)/n,area.y+area.h*(row+.5)/rows,radius]);
@@ -63,14 +63,34 @@ function grid(count,area){
  return out;
 }
 function drawCompasses(bs,content){
+ const samples=grid(state.count,box);
+ if(state.count>=480){
+  // Dense mode uses the same local field; only the needle symbols change.
+  const red=[],blue=[],weak=[];
+  const half=Math.min(8,samples[0][2]*1.32);
+  for(const [x,y] of samples){
+   if(hidden(x,y,half+1,bs))continue;
+   const [u,v]=field(x,y,bs),m=Math.hypot(u,v),mid='M'+fixed(x)+' '+fixed(y);
+   if(m<2e-7){weak.push(mid+'h.02');continue;}
+   const dx=half*u/m,dy=half*v/m;
+   red.push(mid+'l'+fixed(dx)+' '+fixed(dy));
+   blue.push(mid+'l'+fixed(-dx)+' '+fixed(-dy));
+  }
+  const stroke=clamp(half*.32,1.05,2.1);
+  content.push('<g data-layer="compasses" data-style="needles" data-samples="'+samples.length+'" data-direction-count="'+red.length+'" pointer-events="none" fill="none" stroke-linecap="round">'+
+   '<path d="'+blue.join(' ')+'" stroke="#24374c" stroke-width="'+fixed(stroke)+'"/>'+
+   '<path d="'+red.join(' ')+'" stroke="#ac2635" stroke-width="'+fixed(stroke)+'"/>'+
+   '<path d="'+weak.join(' ')+'" stroke="#607388" stroke-opacity=".52" stroke-width="'+fixed(stroke)+'"/></g>');
+  return;
+ }
  const out=[];
- for(const [x,y,r] of grid(state.count,box)){
+ for(const [x,y,r] of samples){
   if(hidden(x,y,r+2,bs))continue;
   const [u,v]=field(x,y,bs),n=Math.hypot(u,v),angle=Math.atan2(v,u)*180/Math.PI;
   out.push('<g data-pin="grid" transform="translate('+fixed(x)+' '+fixed(y)+')"><circle r="'+fixed(r)+'" fill="white" fill-opacity=".92" stroke="#607388" stroke-width="1"/>'+
   (n<2e-7?'<circle r="1.25" fill="#607388"/>':'<g data-angle="'+fixed(angle)+'" transform="rotate('+fixed(angle)+') scale('+fixed(r/8)+')"><path d="M7 0 0 -2.8 0 2.8Z" fill="#ac2635"/><path d="M-7 0 0 -2.8 0 2.8Z" fill="#24374c"/></g>')+'</g>');
  }
- content.push('<g data-layer="compasses" pointer-events="none">'+out.join('')+'</g>');
+ content.push('<g data-layer="compasses" data-style="dials" data-samples="'+samples.length+'" pointer-events="none">'+out.join('')+'</g>');
 }
 function unitAt(x,y,bs){
  const [xv,yv]=field(x,y,bs),n=Math.hypot(xv,yv);
@@ -209,7 +229,7 @@ for(const n of ['filings','compasses','lines','arrows','probe'])by(n).onclick=()
  state[n]=!state[n];
  draw();
 };
-by('gridCount').oninput=e=>{if(e.target.value!==''){state.count=clamp(Math.round(+e.target.value),1,180);draw();}};
+by('gridCount').oninput=e=>{if(e.target.value!==''){state.count=clamp(Math.round(+e.target.value),1,3000);draw();}};
 by('gridCount').onchange=e=>{e.target.value=String(state.count);};
 let densityFrame=null;
 by('lineDensity').oninput=e=>{
