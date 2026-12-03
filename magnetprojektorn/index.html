@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Magnetprojektorn · Fritt magnetlabb</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142133;background:#fff;font:18px/1.35 system-ui,sans-serif}
+#projector{background:white;min-height:100vh;min-height:100dvh;height:100dvh;display:flex;flex-direction:column}
+#projector:fullscreen{height:100%;width:100%;overflow:auto}#projector.faux{position:fixed;inset:0;z-index:10}
+header{padding:10px clamp(10px,2.1vw,30px);display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #dfe5ec}
+h1{font-size:clamp(17px,2vw,26px);margin:0 12px 0 0}.levels,.options{display:flex;gap:5px;flex-wrap:wrap}
+button{color:#152638;background:white;border:1px solid #8295a7;border-radius:6px;padding:.42rem .65rem;font:600 clamp(12px,1.35vw,16px) system-ui;min-height:36px;cursor:pointer}
+button[aria-pressed=true]{color:white;background:#16365a;border-color:#16365a}button:focus-visible,svg:focus-visible{outline:3px solid #175fcc;outline-offset:2px}
+figure{margin:0;flex:1;min-height:110px;display:grid;place-items:center;overflow:hidden}svg{display:block;width:100%;height:100%;min-height:100px;touch-action:manipulation;cursor:crosshair} #labControls{display:flex;gap:5px;flex-wrap:wrap;align-items:center}#labControls[hidden]{display:none}select{font:inherit;max-width:125px;border:1px solid #8295a7;border-radius:6px;padding:.3rem;background:white;color:#142133}#stage.lab{touch-action:none}button:disabled,select:disabled{opacity:.55;cursor:default}
+footer{padding:8px clamp(12px,2vw,32px) 12px;min-height:54px;border-top:1px solid #dfe5ec;font-size:clamp(14px,1.9vw,24px)}
+#note{display:block;color:#405164;font-size:clamp(11px,1.2vw,16px)}#reset{margin-left:auto}
+@media(max-width:600px){header{gap:4px;padding:6px}h1{flex-basis:100%}.levels,.options{gap:4px}button{padding:.32rem .42rem}#reset{margin-left:0}}
+</style>
+<main id="projector"><header>
+<h1>Magnetprojektorn</h1>
+<div class="levels" role="group" aria-label="Välj moment"><button data-mode="4">Fritt labb</button><button data-mode="1">1 · Järnfilspån</button><button data-mode="2">2 · Kompass</button><button data-mode="3">3 · Två magneter</button></div>
+<div class="options" role="group" aria-label="Visningsinställningar"><button id="filings">Spån</button><button id="arrows">Fältpilar</button><button id="probe">Kompass</button><button id="flip">Vänd magneten</button></div>
+<div id="labControls" role="group" aria-label="Bygg med högst tio stavmagneter" hidden><button id="add">+ Stavmagnet</button><select id="choose" aria-label="Välj stavmagnet"></select><button id="rotate">Rotera 45°</button><button id="remove">Ta bort vald</button></div><button id="reset">Börja om</button><button id="full">Helskärm</button>
+</header><figure><svg id="stage" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" aria-label="Fältmodell. I fria labbet: dra magneterna. Välj magnet och använd piltangenterna här för att flytta den. Klicka på en tom punkt för att placera kompassen när den visas." tabindex="0"></svg></figure>
+<footer aria-live="polite"><strong id="question"></strong><small id="note">Förenklad vy ovanifrån. Jordens fält är inte med.</small></footer></main>
+<script>
+'use strict';
+const by=id=>document.getElementById(id);
+const stage=by('stage'), proj=by('projector');
+const state={mode:4,flip:false,filings:false,arrows:false,probe:false,x:480,y:138};
+let magnets=[], selected=0, seq=0, drag=null;
+const W=960,H=470;
+let box={x:0,y:0,w:W,h:H};
+function fit(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+ const r=w/h,lab=state.mode===4;const vw=lab?Math.max(W,H*r):W,vh=lab?Math.max(H,W/r):H;
+ box={x:(W-vw)/2,y:(H-vh)/2,w:vw,h:vh};stage.setAttribute('viewBox',[box.x,box.y,box.w,box.h].join(' '));draw();}
+const slots=[[480,235],[275,235],[685,235],[185,110],[385,110],[585,110],[785,110],[230,360],[480,360],[730,360]];
+const clamp=(v,L,U)=>Math.max(L,Math.min(U,v));
+const picked=()=>magnets.find(m=>m.id===selected);
+const prompts={
+ 1:'Vad händer med spånen vid ändarna? Vad händer vid sidan?',
+ 2:'Förutsäg vad kompassen gör när magneten vänds utan att kompassen flyttas.',
+ 3:'Hur förändras fältet i mellanrummet när den högra magneten vänds?',
+ 4:'Häll ut spån. Lägg dit en magnet i taget. Vad förändras?'
+};
+function bars(){const b=(x,s)=>({x,y:235,s,a:0,w:88,h:32});return state.mode===4?magnets.map(m=>({...m,w:61,h:19})):state.mode===3?[b(283,1),b(677,state.flip?-1:1)]:[b(480,state.flip?-1:1)]; }
+function field(x,y,bs=bars()){
+ let bx=0,by=0;
+ for(const {x:cx,y:cy,s,a,w} of bs){
+ // Mjukt polpar: två virtuella ändpunkter, endast en illustrativ modell utanför stavarna.
+ const pole=w*.807;for(const [off,q] of [[-pole,s],[pole,-s]]){
+  const dx=x-(cx+off*Math.cos(a)),dy=y-(cy+off*Math.sin(a)),f=q/Math.pow(dx*dx+dy*dy+13*13,1.5);
+  bx+=dx*f; by+=dy*f;
+ }}
+ return [bx,by];
+}
+function contains(b,x,y,pad=0){const dx=x-b.x,dy=y-b.y,c=Math.cos(b.a),s=Math.sin(b.a);return Math.abs(dx*c+dy*s)<b.w+pad&&Math.abs(-dx*s+dy*c)<b.h+pad;}
+function hidden(x,y,pad=0,bs=bars()){return bs.some(b=>contains(b,x,y,pad));}
+const fixed=n=>n.toFixed(2);
+function draw(){
+ const bs=bars(), content=[];
+ let seed=127;
+ const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ if(state.filings){
+ let d='';
+ const dy=state.mode===4?box.y:0,dx=state.mode===4?box.x:0,mx=state.mode===4?box.x+box.w:W,my=state.mode===4?box.y+box.h:H;
+ for(let y=state.mode===4?Math.floor(dy/13)*13:21;y<(state.mode===4?my+6:454);y+=13) for(let x=state.mode===4?Math.floor(dx/13)*13:28;x<(state.mode===4?mx+6:935);x+=13){
+  const px=x+(rnd()-.5)*8,py=y+(rnd()-.5)*8, chance=rnd(), baseline=rnd()*Math.PI;
+  if(hidden(px,py,4,bs))continue;
+  const [u,v]=field(px,py,bs),n=Math.hypot(u,v);let ax,ay,l;
+  if(state.mode===4){
+   if(chance>.83)continue;
+   const theta=(Math.atan2(v,u)+Math.PI*2)%Math.PI;
+   const f=n/(n+1.4e-6);
+   // Interpolate undirected axes with double angles: reversing B leaves filings unchanged.
+   const angle=Math.atan2(f*Math.sin(2*theta)+(1-f)*Math.sin(2*baseline),f*Math.cos(2*theta)+(1-f)*Math.cos(2*baseline))/2;
+   ax=Math.cos(angle);ay=Math.sin(angle);l=2.2+3.1*f;
+  }else{
+   if(n<1e-10||chance>Math.min(.95,.29+Math.sqrt(n*760)))continue;
+   ax=u/n;ay=v/n;l=6.1+Math.min(3,11000*n);
+  }
+  d+='M'+fixed(px-l*ax)+','+fixed(py-l*ay)+'L'+fixed(px+l*ax)+','+fixed(py+l*ay);
+ }
+ content.push('<path data-layer="filings" d="'+d+'" stroke="#48515c" stroke-opacity=".63" stroke-width="1.7" fill="none"/>');
+ }
+ if(state.arrows){
+ let d='';
+ for(let y=state.mode===4?Math.ceil(box.y/46)*46+10:48;y<(state.mode===4?box.y+box.h-14:440);y+=46)for(let x=state.mode===4?Math.ceil(box.x/46)*46+10:66;x<=(state.mode===4?box.x+box.w-14:894);x+=46){
+  if(hidden(x,y,14,bs))continue;
+  const [u,v]=field(x,y,bs),n=Math.hypot(u,v);
+  if(n<2e-7)continue;
+  const ax=u/n,ay=v/n,l=9+Math.min(6,n*10000),tx=x+l*ax,ty=y+l*ay;
+  d+='M '+fixed(x-l*ax)+' '+fixed(y-l*ay)+' L '+fixed(tx)+' '+fixed(ty)+' m '+fixed(-6*ax-4*ay)+' '+fixed(-6*ay+4*ax)+' L '+fixed(tx)+' '+fixed(ty)+' l '+fixed(-6*ax+4*ay)+' '+fixed(-6*ay-4*ax)+' ';
+ }
+ content.push('<path data-layer="arrows" d="'+d+'" stroke="#1556a3" stroke-width="2.1" stroke-linecap="round" fill="none"/>');
+ }
+ for(const b of bs){
+  const w=b.w,h=b.h, active=state.mode===4&&b.id===selected, color=b.s===1?['#ac2635','#234a80']:['#234a80','#ac2635'], angle=b.a*180/Math.PI;
+  content.push('<g class="magnet" data-id="'+(b.id??'')+'" transform="translate('+b.x+' '+b.y+') rotate('+angle+')"><rect x="'+(-w)+'" y="'+(-h)+'" width="'+w+'" height="'+2*h+'" fill="'+color[0]+'"/><rect x="0" y="'+(-h)+'" width="'+w+'" height="'+2*h+'" fill="'+color[1]+'"/><rect x="'+(-w)+'" y="'+(-h)+'" width="'+2*w+'" height="'+2*h+'" fill="none" stroke="'+(active?'#047d70':'#142133')+'" stroke-width="'+(active?5:3)+'"/><g fill="white" font-size="'+(state.mode===4?22:33)+'" font-weight="750" text-anchor="middle" dominant-baseline="central"><text x="'+(-w/2)+'" y="0">'+(b.s===1?'N':'S')+'</text><text x="'+(w/2)+'" y="0">'+(b.s===1?'S':'N')+'</text></g></g>');
+ }
+ if(state.probe){
+  const [u,v]=field(state.x,state.y,bs), unseen=hidden(state.x,state.y,7), weak=Math.hypot(u,v)<2e-7;
+  const angle=Math.atan2(v,u)*180/Math.PI;
+  content.push('<g data-layer="probe" transform="translate('+state.x+' '+state.y+')"><circle r="35" fill="white" stroke="#17293a" stroke-width="3"/>'+
+  (unseen||weak?'<text text-anchor="middle" y="9" font-size="28">?</text>':'<g data-angle="'+fixed(angle)+'" transform="rotate('+angle+')"><path d="M29 0 L0 -8 L0 8 Z" fill="#ac2635"/><path d="M-25 0 L0 -8 L0 8 Z" fill="#24374c"/><text x="14" y="3" fill="white" font-size="9" font-weight="800" text-anchor="middle">N</text></g>')+'</g>');
+  by('note').textContent=unseen?'Flytta kompassen utanför magneten.':weak?'Fältet är mycket svagt här i modellen; ingen säker pil visas.':'Kompassens N-ände visar fältets riktning lokalt. Jordens fält är inte med.';
+ }else by('note').textContent=state.filings?'Spånen visar hur fältet ligger, inte åt vilket håll det pekar. Vyn visar bara ett plan.':'Förenklad vy ovanifrån. Jordens fält är inte med.';
+ stage.innerHTML=content.join('');
+ document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.mode===state.mode)));
+ for(const n of ['filings','arrows','probe'])by(n).setAttribute('aria-pressed',String(state[n]));
+ const free=state.mode===4, m=picked();stage.classList.toggle('lab',free);by('labControls').hidden=!free;
+ by('flip').textContent=free?'Byt N/S på vald':state.mode===3?'Vänd högra magneten':'Vänd magneten';
+ by('flip').disabled=free&&!m;by('rotate').disabled=by('remove').disabled=free&&!m;
+ by('filings').textContent=free?(state.filings?'Ta bort spånen':'Häll ut spån'):'Spån';
+ by('add').textContent='+ Stavmagnet ('+magnets.length+'/10)';by('add').disabled=magnets.length>=10;
+ const choose=by('choose');if(choose.dataset.ids!==magnets.map(v=>v.id).join(',')){choose.dataset.ids=magnets.map(v=>v.id).join(',');choose.innerHTML=magnets.map(v=>'<option value="'+v.id+'">Magnet '+v.id+'</option>').join('');}
+ choose.disabled=!m; choose.value=String(selected);
+ by('question').textContent=prompts[state.mode];
+ if(free&&!state.probe)by('note').textContent=state.filings?'Spånen visar hur fältet ligger, inte riktningen. Modellen visar orientering, inte hur spånen flyttar sig eller klumpar ihop sig.':'Dra en magnet eller välj den och använd piltangenter i bilden. Om kompassen visas flyttar Skift + piltangent den.';
+}
+function mode(n){Object.assign(state,{mode:n,flip:false,filings:false,arrows:false,probe:n===2,x:480,y:138});drag=null;draw();fit();}
+function closest(x,y){return [...bars()].reverse().find(m=>contains(m,x,y,8));}
+function placed(x,y,angle){const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle)),px=63*c+21*s+14,py=63*s+21*c+14;return [clamp(x,box.x+px,box.x+box.w-px),clamp(y,box.y+py,box.y+box.h-py)];}
+by('add').onclick=()=>{if(magnets.length>=10)return;const [x,y]=slots.find(([x,y])=>!magnets.some(m=>Math.hypot(x-m.x,y-m.y)<105))??slots.reduce((p,k)=>{const near=([x,y])=>Math.min(...magnets.map(m=>Math.hypot(x-m.x,y-m.y)));return near(k)>near(p)?k:p;});const m={id:++seq,x,y,a:0,s:1};magnets.push(m);selected=m.id;draw();};
+by('choose').onchange=e=>{selected=+e.target.value;draw();};
+by('rotate').onclick=()=>{const m=picked();if(m){m.a=(m.a+Math.PI/4)%(2*Math.PI);[m.x,m.y]=placed(m.x,m.y,m.a);draw();}};
+by('remove').onclick=()=>{magnets=magnets.filter(m=>m.id!==selected);selected=magnets.at(-1)?.id??0;draw();};
+document.querySelectorAll('[data-mode]').forEach(x=>x.onclick=()=>mode(+x.dataset.mode));
+for(const n of ['filings','arrows','probe'])by(n).onclick=()=>{state[n]=!state[n];draw();};
+by('flip').onclick=()=>{if(state.mode===4){const m=picked();if(m)m.s*=-1;}else state.flip=!state.flip;draw();};
+by('reset').onclick=()=>{if(state.mode===4){magnets=[];selected=0;seq=0;mode(4);}else mode(1);};
+function move(x,y){state.x=clamp(x,box.x+36,box.x+box.w-36);state.y=clamp(y,box.y+36,box.y+box.h-36);draw();}
+function pointing(e){const matrix=stage.getScreenCTM();if(!matrix)return null;const p=stage.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(matrix.inverse());}
+stage.addEventListener('pointerdown',e=>{const p=pointing(e);if(!p||p.x<box.x||p.x>box.x+box.w||p.y<box.y||p.y>box.y+box.h)return;
+ if(state.mode===4){const m=closest(p.x,p.y);if(m){selected=m.id;drag={pid:e.pointerId,x:p.x-m.x,y:p.y-m.y};stage.setPointerCapture?.(e.pointerId);draw();return;}}
+ if(state.probe)move(p.x,p.y);
+});
+stage.addEventListener('pointermove',e=>{if(!drag||drag.pid!==e.pointerId)return;const p=pointing(e),m=picked();if(p&&m){[m.x,m.y]=placed(p.x-drag.x,p.y-drag.y,m.a);draw();}});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(type,e=>{if(drag?.pid===e.pointerId)drag=null;});
+stage.addEventListener('keydown',e=>{const d={ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[e.key];if(!d)return;const m=state.mode===4&&!e.shiftKey?picked():null;if(m){e.preventDefault();[m.x,m.y]=placed(m.x+d[0],m.y+d[1],m.a);draw();}else if(state.probe){e.preventDefault();move(state.x+d[0],state.y+d[1]);}});
+const label=() => {by('full').textContent=document.fullscreenElement===proj||proj.classList.contains('faux')?'Avsluta helskärm':'Helskärm';};
+by('full').onclick=async()=>{
+ if(document.fullscreenElement===proj){await document.exitFullscreen();return;}
+ if(proj.classList.contains('faux'))proj.classList.remove('faux');
+ else try{if(!proj.requestFullscreen)throw Error();await proj.requestFullscreen();}catch{proj.classList.add('faux');}
+ label();fit();
+};
+document.addEventListener('fullscreenchange',()=>{label();fit();});
+if(typeof ResizeObserver==='function')new ResizeObserver(fit).observe(stage);else window.addEventListener('resize',fit);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&proj.classList.contains('faux')){proj.classList.remove('faux');label();by('full').focus();}});
+mode(4);
+</script></html>
