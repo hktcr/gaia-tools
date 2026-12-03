@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="magnet-release" content="falt-loop-r5"><title>Magnetprojektorn · Fritt magnetlabb</title>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="magnet-release" content="falt-linjetathet-r6"><title>Magnetprojektorn · Fritt magnetlabb</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#142133;background:#fff;font:18px/1.35 system-ui,sans-serif}
 #projector{background:white;min-height:100vh;min-height:100dvh;height:100dvh;display:flex;flex-direction:column}
@@ -10,6 +10,7 @@ button{color:#152638;background:white;border:1px solid #8295a7;border-radius:6px
 button[aria-pressed=true]{color:white;background:#16365a;border-color:#16365a}button:focus-visible,svg:focus-visible{outline:3px solid #175fcc;outline-offset:2px}
 figure{margin:0;flex:1;min-height:110px;display:grid;place-items:center;overflow:hidden}svg{display:block;width:100%;height:100%;min-height:100px;touch-action:manipulation;cursor:crosshair} #labControls{display:flex;gap:5px;flex-wrap:wrap;align-items:center}#labControls[hidden]{display:none}select{font:inherit;max-width:125px;border:1px solid #8295a7;border-radius:6px;padding:.3rem;background:white;color:#142133}#stage.lab{touch-action:none}button:disabled,select:disabled{opacity:.55;cursor:default}
 #gridCount{width:4.7rem;font:inherit;padding:.27rem .22rem;border:1px solid #8295a7;border-radius:6px;color:#142133;background:#fff}#gridControl{display:inline-flex;align-items:center;gap:.35rem;font-size:clamp(12px,1.35vw,16px)}#gridControl[hidden]{display:none}figure{min-width:0}figure>svg{min-width:0}
+#lineControl{display:inline-flex;align-items:center;gap:.32rem;padding:.24rem .43rem;min-height:36px;border:1px solid #8295a7;border-radius:6px;color:#152638;font-size:clamp(12px,1.35vw,16px)}#lineControl[hidden]{display:none}#lineDensity{width:clamp(4rem,9vw,7.25rem);margin:0;accent-color:#16365a;cursor:pointer}#lineDensity:focus-visible{outline:3px solid #175fcc;outline-offset:2px}#lineDensityValue{min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
 footer{padding:8px clamp(12px,2vw,32px) 12px;min-height:54px;border-top:1px solid #dfe5ec;font-size:clamp(14px,1.9vw,24px)}
 #note{display:block;color:#405164;font-size:clamp(11px,1.2vw,16px)}#reset{margin-left:auto}
 @media(max-width:600px){header{gap:4px;padding:6px}h1{flex-basis:100%}.levels,.options{gap:4px}button{padding:.32rem .42rem}#reset{margin-left:0}}
@@ -17,7 +18,7 @@ footer{padding:8px clamp(12px,2vw,32px) 12px;min-height:54px;border-top:1px soli
 <main id="projector"><header>
 <h1>Magnetprojektorn</h1>
 <div class="levels" role="group" aria-label="Välj moment"><button data-mode="4">Fritt labb</button><button data-mode="1">1 · Järnfilspån</button><button data-mode="2">2 · Kompass</button><button data-mode="3">3 · Två magneter</button></div>
-<div class="options" role="group" aria-label="Visningsinställningar"><button id="filings">Spån</button><button id="compasses">Små kompasser</button><label id="gridControl" hidden>Antal <input type="number" id="gridCount" min="1" max="180" step="1" value="60" inputmode="numeric" aria-label="Antal små kompasser"></label><button id="lines">Fältlinjer</button><button id="arrows" aria-label="Pilar på fältlinjerna">Pilar på linjerna</button><button id="probe">Flyttbar kompass</button><button id="flip">Vänd magneten</button></div>
+<div class="options" role="group" aria-label="Visningsinställningar"><button id="filings">Spån</button><button id="compasses">Små kompasser</button><label id="gridControl" hidden>Antal <input type="number" id="gridCount" min="1" max="180" step="1" value="60" inputmode="numeric" aria-label="Antal små kompasser"></label><button id="lines">Fältlinjer</button><label id="lineControl" hidden title="Ändrar bara hur tätt linjerna ritas, inte magnetfältets styrka.">Linjetäthet <input id="lineDensity" type="range" min="2" max="16" step="1" value="8" aria-label="Linjetäthet"><output id="lineDensityValue" for="lineDensity" aria-hidden="true">8</output></label><button id="arrows" aria-label="Pilar på fältlinjerna">Pilar på linjerna</button><button id="probe">Flyttbar kompass</button><button id="flip">Vänd magneten</button></div>
 <div id="labControls" role="group" aria-label="Bygg med högst tio stavmagneter" hidden><button id="add">+ Stavmagnet</button><select id="choose" aria-label="Välj stavmagnet"></select><button id="rotate">Rotera 45°</button><button id="remove">Ta bort vald</button></div><button id="reset">Börja om</button><button id="full">Helskärm</button>
 </header><figure><svg id="stage" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" aria-label="Fältmodell. I fria labbet: dra magneterna. Välj magnet och använd piltangenterna här för att flytta den. Klicka på en tom punkt för att placera kompassen när den visas." tabindex="0"></svg></figure>
 <footer aria-live="polite"><strong id="question"></strong><small id="note">Förenklad vy ovanifrån. Jordens fält är inte med.</small></footer></main>
@@ -25,7 +26,7 @@ footer{padding:8px clamp(12px,2vw,32px) 12px;min-height:54px;border-top:1px soli
 'use strict';
 const by=id=>document.getElementById(id);
 const stage=by('stage'), proj=by('projector');
-const state={mode:4,flip:false,filings:false,compasses:false,count:60,lines:false,arrows:false,probe:false,x:480,y:138};
+const state={mode:4,flip:false,filings:false,compasses:false,count:60,lineDensity:8,lines:false,arrows:false,probe:false,x:480,y:138};
 let magnets=[], selected=0, seq=0, drag=null;
 const W=960,H=470;
 let box={x:0,y:0,w:W,h:H};
@@ -106,18 +107,24 @@ function traceLine(x,y,bs,sign=1){
  }
  return points;
 }
+function lineFractions(count){
+ if(count===8)return [-.90,-.65,-.42,-.22,.22,.42,.65,.90];
+ // Equal spacing at a pole face; these are drawing samples, not field strength.
+ return Array.from({length:count},(_,i)=>-.9+1.8*i/(count-1));
+}
 function poleLines(bs){
- const lines=[];
+ const lines=[], fractions=lineFractions(state.lineDensity);
+ const proximity=Math.min(.19,1.52/state.lineDensity);
  // Så även från S, bakåt mot fältet, så att linjer som kommer in från
  // en annan stav eller utanför bildrutan inte försvinner ur illustrationen.
  for(const sign of [1,-1])for(const b of bs){
-  const c=Math.cos(b.a),s=Math.sin(b.a),side=-b.s*sign;
-  for(const fraction of [-.90,-.65,-.42,-.22,.22,.42,.65,.90]){
+  const c=Math.cos(b.a),s=Math.sin(b.a),side=-b.s*sign, dedup=(b.h*proximity)**2;
+  for(const fraction of fractions){
    const v=b.h*fraction,u=(b.w+.45)*side;
    const x=b.x+u*c-v*s,y=b.y+u*s+v*c;
    const a=unitAt(x,y,bs);
    if(!a||sign*(a[0]*c+a[1]*s)*side<=0)continue;
-   if(sign<0&&lines.some(l=>l.points.some(([xx,yy])=>Math.hypot(x-xx,y-yy)<b.h*.19)))continue;
+   if(sign<0&&lines.some(l=>l.points.some(([xx,yy])=>(x-xx)**2+(y-yy)**2<dedup)))continue;
    let points=traceLine(x,y,bs,sign);
    if(points.length<4)continue;
    points.unshift([x-.45*side*c,y-.45*side*s]);
@@ -129,7 +136,8 @@ function poleLines(bs){
 }
 function drawLines(bs,content){
  let lines='',arrows='';
- for(const {points} of poleLines(bs)){
+ const traced=poleLines(bs);
+ for(const {points} of traced){
   lines+='M'+points.map(([x,y])=>fixed(x)+' '+fixed(y)).join('L')+' ';
   if(!state.arrows)continue;
   const indices=new Set([Math.min(7,Math.floor(points.length/2)),Math.max(1,points.length-8)]);
@@ -141,7 +149,7 @@ function drawLines(bs,content){
    arrows+='M'+fixed(bx-4*v)+' '+fixed(by+4*u)+'L'+fixed(tx)+' '+fixed(ty)+'L'+fixed(bx+4*v)+' '+fixed(by-4*u)+' ';
   }
  }
- content.push('<path data-layer="lines" d="'+lines+'" stroke="#2e6796" stroke-opacity=".75" stroke-width="1.65" fill="none" pointer-events="none"/>');
+ content.push('<path data-layer="lines" data-line-count="'+traced.length+'" d="'+lines+'" stroke="#2e6796" stroke-opacity=".75" stroke-width="1.65" fill="none" pointer-events="none"/>');
  if(state.arrows)content.push('<path data-layer="arrows" d="'+arrows+'" stroke="#10426e" stroke-width="2.1" stroke-linecap="round" fill="none" pointer-events="none"/>');
 }
 function draw(){
@@ -187,6 +195,9 @@ function draw(){
  document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.mode===state.mode)));
  for(const n of ['filings','compasses','lines','arrows','probe'])by(n).setAttribute('aria-pressed',String(state[n]&&(n!=='arrows'||state.lines)));
  by('arrows').disabled=!state.lines;by('gridControl').hidden=!state.compasses;
+ by('lineControl').hidden=!state.lines;
+ if(+by('lineDensity').value!==state.lineDensity)by('lineDensity').value=String(state.lineDensity);
+ by('lineDensityValue').value=String(state.lineDensity);
  const free=state.mode===4, m=picked();stage.classList.toggle('lab',free);by('labControls').hidden=!free;
  by('flip').textContent=free?'Byt N/S på vald':state.mode===3?'Vänd högra magneten':'Vänd magneten';
  by('flip').disabled=free&&!m;by('rotate').disabled=by('remove').disabled=free&&!m;
@@ -219,8 +230,14 @@ for(const n of ['filings','compasses','lines','arrows','probe'])by(n).onclick=()
 };
 by('gridCount').oninput=e=>{if(e.target.value!==''){state.count=clamp(Math.round(+e.target.value),1,180);draw();}};
 by('gridCount').onchange=e=>{e.target.value=String(state.count);};
+let densityFrame=null;
+by('lineDensity').oninput=e=>{
+ state.lineDensity=clamp(Math.round(+e.target.value)||8,2,16);
+ by('lineDensityValue').value=String(state.lineDensity);
+ if(densityFrame===null)densityFrame=requestAnimationFrame(()=>{densityFrame=null;draw();});
+};
 by('flip').onclick=()=>{if(state.mode===4){const m=picked();if(m)m.s*=-1;}else state.flip=!state.flip;draw();};
-by('reset').onclick=()=>{if(state.mode===4){magnets=[];selected=0;seq=0;mode(4);}else mode(1);};
+by('reset').onclick=()=>{state.lineDensity=8;if(state.mode===4){magnets=[];selected=0;seq=0;mode(4);}else mode(1);};
 function move(x,y){state.x=clamp(x,box.x+36,box.x+box.w-36);state.y=clamp(y,box.y+36,box.y+box.h-36);draw();}
 function pointing(e){const matrix=stage.getScreenCTM();if(!matrix)return null;const p=stage.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(matrix.inverse());}
 stage.addEventListener('pointerdown',e=>{const p=pointing(e);if(!p||p.x<box.x||p.x>box.x+box.w||p.y<box.y||p.y>box.y+box.h)return;
