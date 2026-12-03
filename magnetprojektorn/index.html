@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="magnet-release" content="falt-linjetathet-r6"><title>Magnetprojektorn · Fritt magnetlabb</title>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="magnet-release" content="samtidiga-faltlager-r7"><title>Magnetprojektorn · Fritt magnetlabb</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#142133;background:#fff;font:18px/1.35 system-ui,sans-serif}
 #projector{background:white;min-height:100vh;min-height:100dvh;height:100dvh;display:flex;flex-direction:column}
@@ -18,7 +18,7 @@ footer{padding:8px clamp(12px,2vw,32px) 12px;min-height:54px;border-top:1px soli
 <main id="projector"><header>
 <h1>Magnetprojektorn</h1>
 <div class="levels" role="group" aria-label="Välj moment"><button data-mode="4">Fritt labb</button><button data-mode="1">1 · Järnfilspån</button><button data-mode="2">2 · Kompass</button><button data-mode="3">3 · Två magneter</button></div>
-<div class="options" role="group" aria-label="Visningsinställningar"><button id="filings">Spån</button><button id="compasses">Små kompasser</button><label id="gridControl" hidden>Antal <input type="number" id="gridCount" min="1" max="180" step="1" value="60" inputmode="numeric" aria-label="Antal små kompasser"></label><button id="lines">Fältlinjer</button><label id="lineControl" hidden title="Ändrar bara hur tätt linjerna ritas, inte magnetfältets styrka.">Linjetäthet <input id="lineDensity" type="range" min="2" max="16" step="1" value="8" aria-label="Linjetäthet"><output id="lineDensityValue" for="lineDensity" aria-hidden="true">8</output></label><button id="arrows" aria-label="Pilar på fältlinjerna">Pilar på linjerna</button><button id="probe">Flyttbar kompass</button><button id="flip">Vänd magneten</button></div>
+<div class="options" role="group" aria-label="Visningsinställningar"><button id="filings">Järnfilspån</button><button id="compasses">Små kompasser</button><label id="gridControl" hidden>Antal <input type="number" id="gridCount" min="1" max="180" step="1" value="60" inputmode="numeric" aria-label="Antal små kompasser"></label><button id="lines">Fältlinjer</button><label id="lineControl" hidden title="Ändrar bara hur tätt linjerna ritas, inte magnetfältets styrka.">Linjetäthet <input id="lineDensity" type="range" min="2" max="16" step="1" value="8" aria-label="Linjetäthet"><output id="lineDensityValue" for="lineDensity" aria-hidden="true">8</output></label><button id="arrows" aria-label="Pilar på fältlinjerna">Pilar på linjerna</button><button id="probe">Flyttbar kompass</button><button id="flip">Vänd magneten</button></div>
 <div id="labControls" role="group" aria-label="Bygg med högst tio stavmagneter" hidden><button id="add">+ Stavmagnet</button><select id="choose" aria-label="Välj stavmagnet"></select><button id="rotate">Rotera 45°</button><button id="remove">Ta bort vald</button></div><button id="reset">Börja om</button><button id="full">Helskärm</button>
 </header><figure><svg id="stage" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" aria-label="Fältmodell. I fria labbet: dra magneterna. Välj magnet och använd piltangenterna här för att flytta den. Klicka på en tom punkt för att placera kompassen när den visas." tabindex="0"></svg></figure>
 <footer aria-live="polite"><strong id="question"></strong><small id="note">Förenklad vy ovanifrån. Jordens fält är inte med.</small></footer></main>
@@ -176,7 +176,7 @@ function draw(){
   }
   d+='M'+fixed(px-l*ax)+','+fixed(py-l*ay)+'L'+fixed(px+l*ax)+','+fixed(py+l*ay);
  }
- content.push('<path data-layer="filings" d="'+d+'" stroke="#48515c" stroke-opacity=".63" stroke-width="1.7" fill="none"/>');
+ content.push('<path data-layer="filings" d="'+d+'" stroke="#48515c" stroke-opacity="'+(state.lines||state.compasses?'.42':'.63')+'" stroke-width="1.7" fill="none" pointer-events="none"/>');
  }
  if(state.lines)drawLines(bs,content);
  if(state.compasses)drawCompasses(bs,content);
@@ -201,16 +201,15 @@ function draw(){
  const free=state.mode===4, m=picked();stage.classList.toggle('lab',free);by('labControls').hidden=!free;
  by('flip').textContent=free?'Byt N/S på vald':state.mode===3?'Vänd högra magneten':'Vänd magneten';
  by('flip').disabled=free&&!m;by('rotate').disabled=by('remove').disabled=free&&!m;
- by('filings').textContent=free?(state.filings?'Ta bort spånen':'Häll ut spån'):'Spån';
  by('add').textContent='+ Stavmagnet ('+magnets.length+'/10)';by('add').disabled=magnets.length>=10;
  const choose=by('choose');if(choose.dataset.ids!==magnets.map(v=>v.id).join(',')){choose.dataset.ids=magnets.map(v=>v.id).join(',');choose.innerHTML=magnets.map(v=>'<option value="'+v.id+'">Magnet '+v.id+'</option>').join('');}
  choose.disabled=!m; choose.value=String(selected);
  by('question').textContent=prompts[state.mode];
- if(!state.probe&&state.compasses)by('note').textContent='Röd ände visar fältets lokala riktning. En prick betyder för svagt fält i modellen. Platser som täcks av en magnet visas inte.';
+ if(!state.probe&&state.compasses)by('note').textContent='Kompassernas röda ände visar riktningen. En prick betyder mycket svagt fält i modellen.'+(state.filings?' Spånen visar hur fältet ligger, inte åt vilket håll det pekar.':'');
  else if(free&&!state.probe)by('note').textContent=state.filings?'Spånen visar hur fältet ligger, inte riktningen. Modellen visar orientering, inte hur spånen flyttar sig eller klumpar ihop sig.':'Dra en magnet eller välj den och använd piltangenter i bilden. Om kompassen visas flyttar Skift + piltangent den.';
  if(state.lines&&!state.probe){
   const rule=bs.length===1?'Utanför magneten går fältet från N till S. Vid S går linjerna in i magneten.':'Linjer och kompasser följer magneternas sammanlagda fält.';
-  const note=state.compasses?' Kompassens röda ände visar riktningen.':state.filings?' Spånen visar orientering, inte riktning.':'';
+  const note=(state.compasses?' Kompassernas röda ände visar riktningen.':'')+(state.filings?' Spånen visar hur fältet ligger, inte åt vilket håll det pekar.':'');
   by('note').textContent=bs.length?rule+note+' Fältlinjer har inga ändpunkter; den här modellen visar dem bara utanför magneterna och inom bilden.':'Lägg till en stavmagnet för att se fältlinjer.';
  }
 }
@@ -224,8 +223,6 @@ by('remove').onclick=()=>{magnets=magnets.filter(m=>m.id!==selected);selected=ma
 document.querySelectorAll('[data-mode]').forEach(x=>x.onclick=()=>mode(+x.dataset.mode));
 for(const n of ['filings','compasses','lines','arrows','probe'])by(n).onclick=()=>{
  state[n]=!state[n];
- if(n==='filings'&&state[n])state.compasses=false;
- if(n==='compasses'&&state[n])state.filings=false;
  draw();
 };
 by('gridCount').oninput=e=>{if(e.target.value!==''){state.count=clamp(Math.round(+e.target.value),1,180);draw();}};
