@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="magnet-release" content="tata-kompasser-r9"><title>Magnetprojektorn · Fritt magnetlabb</title>
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="magnet-release" content="fyll-pa-jarnfilspan-r10"><title>Magnetprojektorn · Fritt magnetlabb</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#142133;background:#fff;font:18px/1.35 system-ui,sans-serif}
 #projector{background:white;min-height:100vh;min-height:100dvh;height:100dvh;display:flex;flex-direction:column}
@@ -11,13 +11,14 @@ button[aria-pressed=true]{color:white;background:#16365a;border-color:#16365a}bu
 figure{margin:0;flex:1;min-height:110px;display:grid;place-items:center;overflow:hidden}svg{display:block;width:100%;height:100%;min-height:100px;touch-action:manipulation;cursor:crosshair} #labControls{display:flex;gap:5px;flex-wrap:wrap;align-items:center}#labControls[hidden]{display:none}select{font:inherit;max-width:125px;border:1px solid #8295a7;border-radius:6px;padding:.3rem;background:white;color:#142133}#stage.lab{touch-action:none}button:disabled,select:disabled{opacity:.55;cursor:default}
 #gridCount{width:5rem;font:inherit;padding:.27rem .22rem;border:1px solid #8295a7;border-radius:6px;color:#142133;background:#fff}#gridControl{display:inline-flex;align-items:center;gap:.35rem;font-size:clamp(12px,1.35vw,16px)}#gridControl[hidden]{display:none}figure{min-width:0}figure>svg{min-width:0}
 #lineControl{display:inline-flex;align-items:center;gap:.32rem;padding:.24rem .43rem;min-height:36px;border:1px solid #8295a7;border-radius:6px;color:#152638;font-size:clamp(12px,1.35vw,16px)}#lineControl[hidden]{display:none}#lineDensity{width:clamp(4rem,9vw,7.25rem);margin:0;accent-color:#16365a;cursor:pointer}#lineDensity:focus-visible{outline:3px solid #175fcc;outline-offset:2px}#lineDensityValue{min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
+#filingsControl{display:inline-flex;align-items:center;gap:.3rem;border:1px solid #8295a7;border-radius:6px;padding:0 .22rem;color:#152638;font-size:clamp(12px,1.35vw,16px)}#filingsControl[hidden]{display:none}#filingsControl button{border-color:transparent}#filingsLevel{min-width:4ch;text-align:center;font-variant-numeric:tabular-nums}
 #reset{margin-left:auto}
 @media(max-width:600px){header{gap:4px;padding:6px}h1{flex-basis:100%}.levels,.options{gap:4px}button{padding:.32rem .42rem}#reset{margin-left:0}}
 </style>
 <main id="projector"><header>
 <h1>Magnetprojektorn</h1>
 <div class="levels" role="group" aria-label="Välj moment"><button data-mode="4">Fritt labb</button><button data-mode="1">1 · Järnfilspån</button><button data-mode="2">2 · Kompass</button><button data-mode="3">3 · Två magneter</button></div>
-<div class="options" role="group" aria-label="Visningsinställningar"><button id="filings">Järnfilspån</button><button id="compasses">Små kompasser</button><label id="gridControl" hidden>Antal <input type="number" id="gridCount" min="1" max="3000" step="1" value="60" inputmode="numeric" aria-label="Antal små kompasser"></label><button id="lines">Fältlinjer</button><label id="lineControl" hidden title="Ändrar bara hur tätt linjerna ritas, inte magnetfältets styrka.">Linjetäthet <input id="lineDensity" type="range" min="2" max="16" step="1" value="8" aria-label="Linjetäthet"><output id="lineDensityValue" for="lineDensity" aria-hidden="true">8</output></label><button id="arrows" aria-label="Pilar på fältlinjerna">Pilar på linjerna</button><button id="probe">Flyttbar kompass</button><button id="flip">Vänd magneten</button></div>
+<div class="options" role="group" aria-label="Visningsinställningar"><button id="filings">Järnfilspån</button><span id="filingsControl" role="group" aria-label="Mängd järnfilspån" hidden><button id="lessFilings" aria-label="Minska mängden järnfilspån" title="Minska mängden järnfilspån">−</button><output id="filingsLevel" aria-label="Mängd järnfilspån">2/10</output><button id="moreFilings" aria-label="Fyll på med järnfilspån" title="Fyll på med järnfilspån">+ Fyll på</button></span><button id="compasses">Små kompasser</button><label id="gridControl" hidden>Antal <input type="number" id="gridCount" min="1" max="3000" step="1" value="60" inputmode="numeric" aria-label="Antal små kompasser"></label><button id="lines">Fältlinjer</button><label id="lineControl" hidden title="Ändrar bara hur tätt linjerna ritas, inte magnetfältets styrka.">Linjetäthet <input id="lineDensity" type="range" min="2" max="16" step="1" value="8" aria-label="Linjetäthet"><output id="lineDensityValue" for="lineDensity" aria-hidden="true">8</output></label><button id="arrows" aria-label="Pilar på fältlinjerna">Pilar på linjerna</button><button id="probe">Flyttbar kompass</button><button id="flip">Vänd magneten</button></div>
 <div id="labControls" role="group" aria-label="Bygg med högst tio stavmagneter" hidden><button id="add">+ Stavmagnet</button><select id="choose" aria-label="Välj stavmagnet"></select><button id="rotate">Rotera 45°</button><button id="remove">Ta bort vald</button></div><button id="reset">Börja om</button><button id="full">Helskärm</button>
 </header><figure><svg id="stage" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" aria-label="Fältmodell. I fria labbet: dra magneterna. Välj magnet och använd piltangenterna här för att flytta den. Klicka på en tom punkt för att placera kompassen när den visas." tabindex="0"></svg></figure>
 </main>
@@ -25,7 +26,7 @@ figure{margin:0;flex:1;min-height:110px;display:grid;place-items:center;overflow
 'use strict';
 const by=id=>document.getElementById(id);
 const stage=by('stage'), proj=by('projector');
-const state={mode:4,flip:false,filings:false,compasses:false,count:60,lineDensity:8,lines:false,arrows:false,probe:false,x:480,y:138};
+const state={mode:4,flip:false,filings:false,filingsLevel:2,compasses:false,count:60,lineDensity:8,lines:false,arrows:false,probe:false,x:480,y:138};
 let magnets=[], selected=0, seq=0, drag=null;
 const W=960,H=470;
 let box={x:0,y:0,w:W,h:H};
@@ -169,27 +170,28 @@ function draw(){
  const bs=bars(), content=[];
  let seed=127;
  const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
- if(state.filings){
- let d='';
+ if(state.filings&&state.filingsLevel>0){
+ let d='', grainCount=0;
+ const amount=state.filingsLevel/10, step=Math.max(8,Math.ceil(Math.sqrt(box.w*box.h/10000)));
  const dy=state.mode===4?box.y:0,dx=state.mode===4?box.x:0,mx=state.mode===4?box.x+box.w:W,my=state.mode===4?box.y+box.h:H;
- for(let y=state.mode===4?Math.floor(dy/13)*13:21;y<(state.mode===4?my+6:454);y+=13) for(let x=state.mode===4?Math.floor(dx/13)*13:28;x<(state.mode===4?mx+6:935);x+=13){
-  const px=x+(rnd()-.5)*8,py=y+(rnd()-.5)*8, chance=rnd(), baseline=rnd()*Math.PI;
-  if(hidden(px,py,4,bs))continue;
+ for(let y=state.mode===4?Math.ceil(dy/step)*step:16;y<(state.mode===4?my:454);y+=step) for(let x=state.mode===4?Math.ceil(dx/step)*step:16;x<(state.mode===4?mx:944);x+=step){
+  const px=x+(rnd()-.5)*step*.76,py=y+(rnd()-.5)*step*.76, chance=rnd(), baseline=rnd()*Math.PI;
+  if(chance>amount||px<dx||px>mx||py<dy||py>my||hidden(px,py,4,bs))continue;
   const [u,v]=field(px,py,bs),n=Math.hypot(u,v);let ax,ay,l;
   if(state.mode===4){
-   if(chance>.83)continue;
    const theta=(Math.atan2(v,u)+Math.PI*2)%Math.PI;
    const f=n/(n+1.4e-6);
    // Interpolate undirected axes with double angles: reversing B leaves filings unchanged.
    const angle=Math.atan2(f*Math.sin(2*theta)+(1-f)*Math.sin(2*baseline),f*Math.cos(2*theta)+(1-f)*Math.cos(2*baseline))/2;
-   ax=Math.cos(angle);ay=Math.sin(angle);l=2.2+3.1*f;
+   ax=Math.cos(angle);ay=Math.sin(angle);l=1.7+2.2*f;
   }else{
-   if(n<1e-10||chance>Math.min(.95,.29+Math.sqrt(n*760)))continue;
-   ax=u/n;ay=v/n;l=6.1+Math.min(3,11000*n);
+   if(n<1e-10||chance>amount*Math.min(.95,.29+Math.sqrt(n*760)))continue;
+   ax=u/n;ay=v/n;l=3.2+Math.min(1.7,6300*n);
   }
+  grainCount++;
   d+='M'+fixed(px-l*ax)+','+fixed(py-l*ay)+'L'+fixed(px+l*ax)+','+fixed(py+l*ay);
  }
- content.push('<path data-layer="filings" d="'+d+'" stroke="#48515c" stroke-opacity="'+(state.lines||state.compasses?'.42':'.63')+'" stroke-width="1.7" fill="none" pointer-events="none"/>');
+ content.push('<path data-layer="filings" data-grain-count="'+grainCount+'" d="'+d+'" stroke="#48515c" stroke-opacity="'+(state.lines||state.compasses?'.42':'.63')+'" stroke-width="1.7" fill="none" pointer-events="none"/>');
  }
  if(state.lines)drawLines(bs,content);
  if(state.compasses)drawCompasses(bs,content);
@@ -208,6 +210,11 @@ function draw(){
  for(const n of ['filings','compasses','lines','arrows','probe'])by(n).setAttribute('aria-pressed',String(state[n]&&(n!=='arrows'||state.lines)));
  by('arrows').disabled=!state.lines;by('gridControl').hidden=!state.compasses;
  by('lineControl').hidden=!state.lines;
+ by('filingsControl').hidden=!state.filings;
+ const amountLabel=state.filingsLevel+'/10';
+ if(by('filingsLevel').value!==amountLabel)by('filingsLevel').value=amountLabel;
+ by('lessFilings').disabled=state.filingsLevel<=0;
+ by('moreFilings').disabled=state.filingsLevel>=10;
  if(+by('lineDensity').value!==state.lineDensity)by('lineDensity').value=String(state.lineDensity);
  by('lineDensityValue').value=String(state.lineDensity);
  const free=state.mode===4, m=picked();stage.classList.toggle('lab',free);by('labControls').hidden=!free;
@@ -229,6 +236,13 @@ for(const n of ['filings','compasses','lines','arrows','probe'])by(n).onclick=()
  state[n]=!state[n];
  draw();
 };
+function changeFilings(delta){
+ state.filingsLevel=clamp(state.filingsLevel+delta,0,10);draw();
+ if(delta>0&&state.filingsLevel===10)by('lessFilings').focus();
+ if(delta<0&&state.filingsLevel===0)by('moreFilings').focus();
+}
+by('moreFilings').onclick=()=>changeFilings(1);
+by('lessFilings').onclick=()=>changeFilings(-1);
 by('gridCount').oninput=e=>{if(e.target.value!==''){state.count=clamp(Math.round(+e.target.value),1,3000);draw();}};
 by('gridCount').onchange=e=>{e.target.value=String(state.count);};
 let densityFrame=null;
@@ -238,7 +252,7 @@ by('lineDensity').oninput=e=>{
  if(densityFrame===null)densityFrame=requestAnimationFrame(()=>{densityFrame=null;draw();});
 };
 by('flip').onclick=()=>{if(state.mode===4){const m=picked();if(m)m.s*=-1;}else state.flip=!state.flip;draw();};
-by('reset').onclick=()=>{state.lineDensity=8;if(state.mode===4){magnets=[];selected=0;seq=0;mode(4);}else mode(1);};
+by('reset').onclick=()=>{state.lineDensity=8;state.filingsLevel=2;if(state.mode===4){magnets=[];selected=0;seq=0;mode(4);}else mode(1);};
 function move(x,y){state.x=clamp(x,box.x+36,box.x+box.w-36);state.y=clamp(y,box.y+36,box.y+box.h-36);draw();}
 function pointing(e){const matrix=stage.getScreenCTM();if(!matrix)return null;const p=stage.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(matrix.inverse());}
 stage.addEventListener('pointerdown',e=>{const p=pointing(e);if(!p||p.x<box.x||p.x>box.x+box.w||p.y<box.y||p.y>box.y+box.h)return;
@@ -260,3 +274,4 @@ if(typeof ResizeObserver==='function')new ResizeObserver(fit).observe(stage);els
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&proj.classList.contains('faux')){proj.classList.remove('faux');label();by('full').focus();}});
 mode(4);
 </script></html>
+
